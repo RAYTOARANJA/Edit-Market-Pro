@@ -38,10 +38,11 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const now = new Date();
   const interval = String(plan.billing_interval || "monthly");
-  const end = addBillingPeriod(now, interval);
+  const end = plan.code === "free" ? null : addBillingPeriod(now, interval);
   const reference = "EMP-MEM-" + randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
 
   if (plan.code === "free" || amount === 0) {
+    await admin.from("membership_subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",auth.user.id).eq("status","active");
     const { error } = await admin.from("membership_subscriptions").insert({
       user_id: auth.user.id, plan_id: plan.id, provider: "admin", checkout_reference: reference,
       status: "active", current_period_start: now.toISOString(), current_period_end: end?.toISOString() || null,

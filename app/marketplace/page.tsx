@@ -17,11 +17,35 @@ export default function Marketplace() {
   const [sort,setSort] = useState("featured");
   const [filtersOpen,setFiltersOpen] = useState(false);
   useEffect(() => {
+    const supabase = createClient();
     const params = new URLSearchParams(window.location.search);
     const selected = params.get("category");
     const search = params.get("search");
     if (selected) setCategory(selected);
     if (search) setQuery(search);
+    Promise.all([
+      supabase.from("categories").select("name").eq("is_active", true).order("sort_order"),
+      supabase.from("products").select("id,slug,title,description,software,price_mga,price_eur,old_price_eur,formats,compatibility,thumbnail_url,preview_image_url,preview_video_url,downloads,rating,is_featured,categories(name,software)").eq("status", "published").order("created_at", { ascending: false })
+    ]).then(([categoryResult, productResult]) => {
+      if (categoryResult.data) setCategories(categoryResult.data.map((row: any) => row.name));
+      if (productResult.data) setProducts(productResult.data.map((row: any) => {
+        const categoryRow = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+        return {
+          id: row.id, slug: row.slug, title: row.title,
+          category: categoryRow?.name || "Uncategorized",
+          software: row.software || categoryRow?.software || "Universal",
+          description: row.description || "",
+          priceMGA: Number(row.price_mga || 0), priceEUR: Number(row.price_eur || 0),
+          oldPriceEUR: row.old_price_eur == null ? undefined : Number(row.old_price_eur),
+          format: (row.formats || []).join(" · ") || "Digital file",
+          version: (row.compatibility || []).join(", ") || "See product details",
+          image: row.thumbnail_url || row.preview_image_url || "",
+          preview: row.preview_video_url || "",
+          downloads: Number(row.downloads || 0), rating: Number(row.rating || 0),
+          featured: Boolean(row.is_featured)
+        };
+      }));
+    });
   }, []);
   const filtered = useMemo(() => {
     let list = products.filter(p => (category==="All assets" || p.category===category || p.software===category) && (app==="All software" || p.software===app) && (p.title+" "+p.category+" "+p.software+" "+p.description).toLowerCase().includes(query.toLowerCase()));

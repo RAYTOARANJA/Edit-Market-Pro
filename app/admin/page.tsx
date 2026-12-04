@@ -17,6 +17,7 @@ export default function AdminPage() {
   const [products,setProducts]=useState<ProductRow[]>([]);
   const [categories,setCategories]=useState<Category[]>([]);
   const [plans,setPlans]=useState<Plan[]>([]);
+  const [orders,setOrders]=useState<any[]>([]);
   const [form,setForm]=useState(emptyProduct);
   const [editingId,setEditingId]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
@@ -30,15 +31,17 @@ export default function AdminPage() {
     const {data:profile}=await supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
     if(profile?.role!=="admin"){setReady(true);return;}
     setAuthorized(true);
-    const [p,c,pl,s]=await Promise.all([
+    const [p,c,pl,s,o]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
       supabase.from("categories").select("id,name").order("sort_order"),
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),
-      supabase.from("site_settings").select("key,value")
+      supabase.from("site_settings").select("key,value"),
+      supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50)
     ]);
     if(p.data)setProducts(p.data as ProductRow[]);
     if(c.data)setCategories(c.data as Category[]);
     if(pl.data)setPlans(pl.data as Plan[]);
+    if(o.data)setOrders(o.data as any[]);
     const saved=Object.fromEntries((s.data||[]).map((x:any)=>[x.key,x.value]));
     if(saved.storefront) setSettings(v=>({...v,...saved.storefront}));
     setReady(true);
@@ -102,6 +105,12 @@ export default function AdminPage() {
     <section className="dashboard-main">
       <span className="eyebrow">CONTROL CENTER</span><h1>Admin workspace.</h1><p className="muted">Gestion réelle des produits, tarifs et paramètres enregistrés dans Supabase.</p>
       <div className="stat-grid"><div className="stat-card"><small>Products</small><strong>{products.length}</strong></div><div className="stat-card"><small>Categories</small><strong>{categories.length}</strong></div><div className="stat-card"><small>Membership plans</small><strong>{plans.length}</strong></div></div>
+
+      <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Orders and receipts</h2><p>Historique des commandes et reçus PDF.</p></div></div>
+      {orders.length ? orders.map(order=><div className="stat-card" key={order.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>
+        <div><strong style={{fontSize:14}}>{order.order_number}</strong><small style={{display:"block"}}>{order.customer_email||"Client"} · {order.total} {order.currency} · {order.status}</small><small>{(order.payments||[]).map((p:any)=>p.provider+" / "+p.status).join(" · ")}</small></div>
+        <a className="btn btn-secondary" href={"/api/admin/orders/"+order.id+"/receipt"}>Download PDF</a>
+      </div>) : <p className="muted">Aucune commande pour le moment.</p>}
 
       <div id="products" className="section-head"><div><h2 style={{fontSize:22}}>Product management</h2><p>Créer et modifier les produits publiés dans la marketplace.</p></div><button className="btn btn-secondary" onClick={()=>{setForm(emptyProduct);setEditingId(null);}}><Plus size={14}/> New product</button></div>
       <form className="admin-form" onSubmit={saveProduct}>

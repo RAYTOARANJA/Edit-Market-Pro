@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     try {
       const admin = createAdminClient();
       const now = new Date().toISOString();
-      const { error: membershipError } = await admin.from("membership_subscriptions").update({status:"expired",updated_at:now}).eq("id",membershipId).eq("status","pending");
+      const { error: membershipError } = await admin.from("subscriptions").update({status:"expired",updated_at:now}).eq("id",membershipId).eq("status","pending");
       if (membershipError) throw membershipError;
       const { error: attemptError } = await admin.from("membership_payment_attempts").update({status:"failed"}).eq("membership_subscription_id",membershipId).eq("status","pending");
       if (attemptError) throw attemptError;
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     if (!paid) return NextResponse.json({ received: true, awaitingPayment: true });
     try {
       const admin = createAdminClient();
-      const { data: membership, error: membershipError } = await admin.from("membership_subscriptions")
+      const { data: membership, error: membershipError } = await admin.from("subscriptions")
         .select("id,user_id,checkout_reference").eq("id", membershipId).maybeSingle();
       if (membershipError || !membership || membership.checkout_reference !== reference) {
         return NextResponse.json({ error: "Membership checkout reference mismatch." }, { status: 400 });
@@ -79,13 +79,13 @@ export async function POST(request: Request) {
         if (subscriptionData.current_period_end) periodEnd = new Date(subscriptionData.current_period_end * 1000);
       }
       const now = new Date().toISOString();
-      await admin.from("membership_subscriptions").update({status:"expired",updated_at:now}).eq("user_id", membership.user_id).eq("status","active").neq("id",membership.id);
-      const { error: updateError } = await admin.from("membership_subscriptions").update({
+      await admin.from("subscriptions").update({status:"expired",updated_at:now}).eq("user_id", membership.user_id).eq("status","active").neq("id",membership.id);
+      const { error: updateError } = await admin.from("subscriptions").update({
         status: providerStatus,
         provider_subscription_id: subscriptionId || null,
         provider_customer_id: typeof session.customer === "string" ? session.customer : session.customer?.id || null,
-        current_period_start: paid ? periodStart.toISOString() : null,
-        current_period_end: periodEnd?.toISOString() || null,
+        started_at: paid ? periodStart.toISOString() : null,
+        expires_at: periodEnd?.toISOString() || null,
         updated_at: now,
       }).eq("id", membership.id);
       if (updateError) throw updateError;
@@ -108,11 +108,11 @@ export async function POST(request: Request) {
       : subscription.status === "past_due" || subscription.status === "unpaid" ? "past_due" : "pending";
     try {
       const admin = createAdminClient();
-      const { error } = await admin.from("membership_subscriptions").update({
+      const { error } = await admin.from("subscriptions").update({
         status: providerStatus,
         cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
-        current_period_start: subscription.current_period_start ? new Date(subscription.current_period_start * 1000).toISOString() : null,
-        current_period_end: subscription.current_period_end ? new Date(subscription.current_period_end * 1000).toISOString() : null,
+        started_at: subscription.current_period_start ? new Date(subscription.current_period_start * 1000).toISOString() : null,
+        expires_at: subscription.current_period_end ? new Date(subscription.current_period_end * 1000).toISOString() : null,
         updated_at: new Date().toISOString(),
       }).eq("provider_subscription_id", subscriptionId);
       if (error) throw error;
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
     if (subscriptionId) {
       try {
         const admin = createAdminClient();
-        const { error } = await admin.from("membership_subscriptions").update({
+        const { error } = await admin.from("subscriptions").update({
           status: event.type === "invoice.paid" ? "active" : "past_due",
           updated_at: new Date().toISOString(),
         }).eq("provider_subscription_id", subscriptionId);

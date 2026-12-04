@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Category = { id:string; name:string };
+type Category = { id:string; name:string; slug:string; is_active:boolean };
 type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; is_featured:boolean };
 type Plan = { id:string; code:string; name:string; price_eur:number; price_mga:number; billing_interval:string; is_active:boolean };
 
@@ -15,7 +15,7 @@ export default function AdminPage() {
   const [ready,setReady]=useState(false);
   const [authorized,setAuthorized]=useState(false);
   const [products,setProducts]=useState<ProductRow[]>([]);
-  const [categories,setCategories]=useState<Category[]>([]);
+  const [categories,setCategories]=useState<Category[]>([]);\n  const [categoryName,setCategoryName]=useState("");\n  const [categorySlug,setCategorySlug]=useState("");\n  const [editingCategoryId,setEditingCategoryId]=useState<string|null>(null);
   const [plans,setPlans]=useState<Plan[]>([]);
   const [orders,setOrders]=useState<any[]>([]);
   const [waTitle,setWaTitle]=useState("");
@@ -40,7 +40,7 @@ export default function AdminPage() {
     setAuthorized(true);
     const [p,c,pl,s,o]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
-      supabase.from("categories").select("id,name").order("sort_order"),
+      supabase.from("categories").select("id,name,slug,is_active").order("sort_order"),
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),
       supabase.from("site_settings").select("key,value"),
       supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50)
@@ -55,6 +55,30 @@ export default function AdminPage() {
   };
 
   useEffect(()=>{load().catch(()=>{setNotice("Impossible de charger les données administrateur.");setReady(true);});},[]);
+
+  const saveCategory=async(event:React.FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();
+    const name=categoryName.trim();
+    const slug=categorySlug.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    if(!name||!slug){setNotice("Le nom et le slug de la catégorie sont obligatoires.");return;}
+    setBusy(true);
+    const supabase=createClient();
+    const result=editingCategoryId
+      ? await supabase.from("categories").update({name,slug}).eq("id",editingCategoryId)
+      : await supabase.from("categories").insert({name,slug,is_active:true});
+    setBusy(false);
+    if(result.error){setNotice("Erreur catégorie : "+result.error.message);return;}
+    setCategoryName("");setCategorySlug("");setEditingCategoryId(null);
+    setNotice("Catégorie enregistrée.");await load();
+  };
+
+  const deleteCategory=async(id:string)=>{
+    if(!window.confirm("Supprimer cette catégorie ? Les produits associés resteront sans catégorie."))return;
+    const supabase=createClient();
+    const {error}=await supabase.from("categories").delete().eq("id",id);
+    setNotice(error?"Suppression impossible : "+error.message:"Catégorie supprimée.");
+    await load();
+  };
 
   const setField=(key:string,value:any)=>setForm(v=>({...v,[key]:value}));
   const edit=async(product:ProductRow)=>{
@@ -142,6 +166,14 @@ export default function AdminPage() {
     <section className="dashboard-main">
       <span className="eyebrow">CONTROL CENTER</span><h1>Admin workspace.</h1><p className="muted">Gestion réelle des produits, tarifs et paramètres enregistrés dans Supabase.</p>
       <div className="stat-grid"><div className="stat-card"><small>Products</small><strong>{products.length}</strong></div><div className="stat-card"><small>Categories</small><strong>{categories.length}</strong></div><div className="stat-card"><small>Membership plans</small><strong>{plans.length}</strong></div></div>
+
+      <div id="categories" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Category management</h2><p>Créer, renommer et supprimer les catégories de la marketplace.</p></div></div>
+      <form className="admin-form" onSubmit={saveCategory}>
+        <div className="field"><label>Category name</label><input required value={categoryName} onChange={e=>{setCategoryName(e.target.value);if(!editingCategoryId)setCategorySlug(e.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));}} placeholder="Motion Graphics"/></div>
+        <div className="field"><label>Category slug</label><input required value={categorySlug} onChange={e=>setCategorySlug(e.target.value)} placeholder="motion-graphics"/></div>
+        <div className="field full" style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="btn btn-primary" type="submit" disabled={busy}>{editingCategoryId?"Update category":"Create category"}</button>{editingCategoryId&&<button className="btn btn-secondary" type="button" onClick={()=>{setEditingCategoryId(null);setCategoryName("");setCategorySlug("");}}>Cancel</button>}</div>
+      </form>
+      <div style={{display:"grid",gap:8,marginTop:14}}>{categories.map(category=><div className="stat-card" key={category.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><strong>{category.name}</strong><small style={{display:"block"}}>/{category.slug} · {category.is_active?"Active":"Inactive"}</small></div><div style={{display:"flex",gap:8}}><button className="btn btn-secondary" type="button" onClick={()=>{setEditingCategoryId(category.id);setCategoryName(category.name);setCategorySlug(category.slug);}}><Pencil size={14}/></button><button className="btn btn-secondary" type="button" onClick={()=>deleteCategory(category.id)}><Trash2 size={14}/></button></div></div>)}</div>
 
       <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Orders and receipts</h2><p>Historique des commandes et reçus PDF.</p></div></div>
       {orders.length ? orders.map(order=><div className="stat-card" key={order.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>

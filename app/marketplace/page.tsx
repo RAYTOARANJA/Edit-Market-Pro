@@ -45,6 +45,8 @@ export default function Marketplace() {
           featured: Boolean(row.is_featured)
         };
       }));
+    }).catch((error) => {
+      console.error("Unable to load marketplace catalog:", error);
     });
   }, []);
   const filtered = useMemo(() => {
@@ -53,7 +55,7 @@ export default function Marketplace() {
     if(sort==="price-high") list=[...list].sort((a,b)=>b.priceEUR-a.priceEUR);
     if(sort==="rating") list=[...list].sort((a,b)=>b.rating-a.rating);
     return list;
-  },[category,app,query,sort]);
+  },[products,category,app,query,sort]);
   const clear = () => {setQuery("");setCategory("All assets");setApp("All software");};
   return <>
     <PageIntro eyebrow="THE EDIT MARKET PRO CATALOG" title="Find your creative edge." description="Explore a curated library of professional templates, motion graphics, footage, audio and tools. Search by asset, category or editing software."/>

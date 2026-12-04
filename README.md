@@ -52,7 +52,7 @@ Import this repository into Vercel. Add the same Supabase public environment var
 - The download endpoint only releases products attached to orders whose status has been verified as `paid`. No browser-only action can mark an order paid.
 - The membership plans are seeded, but their final access-versus-discount rule still needs confirmation.
 - The existing dashboard and admin screens still need their full database CRUD wiring.
-- The registration/profile screens and full order/receipt workflow remain to be completed.
+- Email/password registration and sign-in are connected to Supabase; profile editing and the full order/receipt workflow remain to be completed.
 - The final visual design refinement is a separate phase.
 
 Do not treat this prototype as a completed production marketplace until the remaining workflows have been implemented and tested.

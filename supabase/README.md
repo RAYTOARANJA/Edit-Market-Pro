@@ -11,7 +11,7 @@ The current Edit Market Pro Supabase project was provisioned before this reposit
 - Identity: `profiles`, Supabase Auth users.
 - Catalog: `categories`, `products`, `product_downloads`.
 - Commerce: `orders`, `order_items`, `payments`, `papi_payment_tokens`.
-- Membership: `plans`, `subscriptions`, `membership_subscriptions`, `membership_payment_attempts`.
+- Membership: `plans`, `subscriptions`, `membership_payment_attempts`.
 - Customer area: `wishlist_items`, `notifications`, `downloads`.
 - Administration: `site_settings`, `whatsapp_campaigns`.
 
@@ -28,7 +28,7 @@ Large product downloads must remain external HTTP(S) links stored in `product_do
 - PAPI MGA plans are fixed-term prepaid memberships. PAPI automatic recurring billing is not supported by this implementation; customers must renew manually.
 - Stripe webhook events required for membership lifecycle: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, and `invoice.payment_failed`.
 - PAPI sends its signed notifications to `/api/webhooks/papi`.
-- `membership_payment_attempts` is server-only because it contains PAPI notification tokens. Do not add customer SELECT policies to this table.
+- `membership_payment_attempts` references `subscriptions` and is server-only because it contains PAPI notification tokens. Do not add customer SELECT policies to this table.
 
 ## Rebuilding a fresh database
 

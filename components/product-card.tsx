@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, ArrowUpRight, Star } from "lucide-react";
+import { Heart, ArrowUpRight, Star, Image as ImageIcon } from "lucide-react";
 import { Product, formatPrice } from "@/lib/catalog";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import MediaPlayer from "@/components/media-player";
 
 export default function ProductCard({ product }: { product: Product }) {
   const [currency, setCurrency] = useState<"MGA" | "EUR">("EUR");
@@ -52,8 +53,13 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return <article className="product-card">
     <Link href={"/product/" + product.slug} className="product-image-wrap">
-      {product.image && <img src={product.image} alt={product.title} className="product-image" />}
+      {product.image
+        ? <img src={product.image} alt={product.title} className="product-image" loading="lazy" />
+        : product.preview
+          ? <MediaPlayer url={product.preview} title={product.title + " preview"} className="product-card-preview" controls={false} autoPlay muted loop />
+          : <span className="product-image-placeholder" aria-hidden="true"><ImageIcon size={28}/></span>}
       <span className="image-overlay"></span>
+      {product.preview && <span className="product-video-indicator" aria-label="Video preview"><span>▶</span> VIDEO</span>}
       {product.badge && <span className="product-badge">{product.badge}</span>}
       <span className="quick-view">View details <ArrowUpRight size={15}/></span>
     </Link>

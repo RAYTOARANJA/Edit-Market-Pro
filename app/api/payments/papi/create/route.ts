@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   try { paymentUrl = new URL(paymentLink); } catch {
     return NextResponse.json({ error: "PAPI returned an invalid payment URL." }, { status: 502 });
   }
-  if (paymentUrl.protocol !== "https:" || !paymentUrl.hostname === "pay.papi.mg") {
+  if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "pay.papi.mg") {
     return NextResponse.json({ error: "PAPI returned an untrusted payment URL." }, { status: 502 });
   }
 

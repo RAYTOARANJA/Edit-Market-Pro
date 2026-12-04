@@ -19,7 +19,7 @@ function addBillingPeriod(start: Date, interval: string) {
 export async function POST(request: Request) {
   let body: { planCode?: string; currency?: "EUR" | "MGA" };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
-  if (typeof body.planCode !== "string" || !/^[a-z0-9-]{1,50}$/.test(body.planCode)) {
+  if (typeof body.planCode !== "string" || !/^[a-z0-9_-]{1,50}$/.test(body.planCode)) {
     return NextResponse.json({ error: "Choose a valid membership plan." }, { status: 400 });
   }
   const currency = body.currency === "MGA" ? "MGA" : "EUR";
@@ -42,17 +42,17 @@ export async function POST(request: Request) {
   const reference = "EMP-MEM-" + randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
 
   if (plan.code === "free" || amount === 0) {
-    await admin.from("membership_subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",auth.user.id).eq("status","active");
-    const { error } = await admin.from("membership_subscriptions").insert({
-      user_id: auth.user.id, plan_id: plan.id, provider: "admin", checkout_reference: reference,
-      status: "active", current_period_start: now.toISOString(), current_period_end: end?.toISOString() || null,
+    await admin.from("subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",auth.user.id).eq("status","active");
+    const { error } = await admin.from("subscriptions").insert({
+      user_id: auth.user.id, plan_id: plan.id, provider: "manual", currency, checkout_reference: reference,
+      status: "active", started_at: now.toISOString(), expires_at: end?.toISOString() || null,
     });
     if (error) return NextResponse.json({ error: "Could not activate the free plan." }, { status: 500 });
     return NextResponse.json({ url: (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin) + "/membership/success?reference=" + reference });
   }
 
-  const { data: membership, error: membershipError } = await admin.from("membership_subscriptions").insert({
-    user_id: auth.user.id, plan_id: plan.id, provider: currency === "EUR" ? "stripe" : "papi",
+  const { data: membership, error: membershipError } = await admin.from("subscriptions").insert({
+    user_id: auth.user.id, plan_id: plan.id, provider: currency === "EUR" ? "stripe" : "papi", currency,
     checkout_reference: reference, status: "pending",
   }).select("id").single();
   if (membershipError || !membership) return NextResponse.json({ error: "Could not prepare this membership." }, { status: 500 });

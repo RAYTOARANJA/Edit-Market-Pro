@@ -46,6 +46,47 @@ export async function POST(request: Request) {
 
   try {
     const admin = createAdminClient();
+    const { data: membershipAttempt } = await admin.from("membership_payment_attempts")
+      .select("id,user_id,plan_id,membership_subscription_id,notification_token,amount,currency,status")
+      .eq("merchant_reference", reference).maybeSingle();
+    if (membershipAttempt) {
+      if (membershipAttempt.notification_token !== token) return NextResponse.json({ error: "Membership notification token verification failed." }, { status: 401 });
+      if (notification.currency !== "MGA" || membershipAttempt.currency !== "MGA" || Number(notification.amount) !== Number(membershipAttempt.amount)) {
+        return NextResponse.json({ error: "Membership payment amount or currency mismatch." }, { status: 400 });
+      }
+      if (status === "PENDING") return NextResponse.json({ received: true });
+      if (status !== "SUCCESS" && status !== "FAILED") return NextResponse.json({ error: "Unsupported membership payment status." }, { status: 400 });
+      if (membershipAttempt.status === "succeeded") return NextResponse.json({ received: true, duplicate: true });
+      const paid = status === "SUCCESS";
+      const now = new Date();
+      const { error: attemptUpdateError } = await admin.from("membership_payment_attempts").update({
+        status: paid ? "succeeded" : "failed", provider_reference: papiPaymentReference, paid_at: paid ? now.toISOString() : null,
+      }).eq("id", membershipAttempt.id);
+      if (attemptUpdateError) throw attemptUpdateError;
+      if (membershipAttempt.membership_subscription_id) {
+        let periodEnd: Date | null = null;
+        if (paid) {
+          const { data: plan } = await admin.from("plans").select("billing_interval").eq("id", membershipAttempt.plan_id).maybeSingle();
+          periodEnd = new Date(now);
+          const interval = String(plan?.billing_interval || "monthly");
+          if (interval === "monthly") periodEnd.setMonth(periodEnd.getMonth()+1);
+          else if (interval === "quarterly") periodEnd.setMonth(periodEnd.getMonth()+3);
+          else if (interval === "6_months") periodEnd.setMonth(periodEnd.getMonth()+6);
+          else if (interval === "yearly") periodEnd.setFullYear(periodEnd.getFullYear()+1);
+          else if (interval === "2_years") periodEnd.setFullYear(periodEnd.getFullYear()+2);
+          else periodEnd = null;
+        }
+        const { error: subscriptionUpdateError } = await admin.from("membership_subscriptions").update({
+          status: paid ? "active" : "expired",
+          current_period_start: paid ? now.toISOString() : null,
+          current_period_end: paid ? periodEnd?.toISOString() || null : null,
+          updated_at: now.toISOString(),
+        }).eq("id", membershipAttempt.membership_subscription_id);
+        if (subscriptionUpdateError) throw subscriptionUpdateError;
+      }
+      return NextResponse.json({ received: true, membership: true });
+    }
+
     const { data: order, error: orderError } = await admin.from("orders").select("id,status,total,currency").eq("order_number", reference).maybeSingle();
     if (orderError || !order) return NextResponse.json({ error: "Unknown merchant order reference." }, { status: 404 });
 

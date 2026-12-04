@@ -7,10 +7,11 @@ import ProductPrice from "@/components/product-price";
 import ProductCard from "@/components/product-card";
 
 export const dynamic = "force-dynamic";
-export default function ProductPage({params}:{params:{slug:string}}) {
-  const product=products.find(p=>p.slug===params.slug);
+export default async function ProductPage({params}:{params:{slug:string}}) {
+  const allProducts=await getPublishedProducts();
+  const product=allProducts.find(p=>p.slug===params.slug);
   if(!product) notFound();
-  const related=[];
+  const related=allProducts.filter(p=>p.slug!==product.slug && (p.category===product.category || p.software===product.software)).slice(0,4);
   return <>
     <div className="product-detail product-detail-artlist">
       <div className="product-visual-column">

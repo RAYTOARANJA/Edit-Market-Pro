@@ -14,6 +14,7 @@ export default function Dashboard() {
   const [owned,setOwned] = useState<OwnedProduct[]>([]);
   const [saved,setSaved] = useState<OwnedProduct[]>([]);
   const [ordersCount,setOrdersCount] = useState(0);
+  const [notifications,setNotifications] = useState<any[]>([]);
   const [loading,setLoading] = useState(true);
   const [message,setMessage] = useState("");
 
@@ -23,10 +24,11 @@ export default function Dashboard() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) { setMessage("Connectez-vous pour accéder à votre espace."); setLoading(false); return; }
       setEmail(auth.user.email || "");
-      const [{ data: profile }, { data: orders }, { data: wishlist }] = await Promise.all([
+      const [{ data: profile }, { data: orders }, { data: wishlist }, { data: notificationRows }] = await Promise.all([
         supabase.from("profiles").select("full_name,whatsapp_number").eq("id",auth.user.id).maybeSingle(),
         supabase.from("orders").select("id,order_items(product_id,product_title,product_thumbnail_url,unit_price,currency)").eq("user_id",auth.user.id).eq("status","paid"),
-        supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id)
+        supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id),
+        supabase.from("notifications").select("id,title,message,status,created_at").eq("user_id",auth.user.id).eq("channel","in_app").order("created_at",{ascending:false}).limit(10)
       ]);
       setName(profile?.full_name || "");
       setWhatsapp(profile?.whatsapp_number || "");
@@ -77,6 +79,8 @@ export default function Dashboard() {
         {owned.length ? <div className="page-grid">{owned.map(p=><article className="product-card" key={p.id}><div className="product-image-wrap">{p.thumbnail_url&&<img src={p.thumbnail_url} alt={p.title} className="product-image"/>}</div><div className="product-title">{p.title}</div><Link className="btn btn-primary" href="/downloads">Open downloads</Link></article>)}</div> : <div className="notice">Your library is empty. Products appear here after payment is verified. <Link href="/marketplace" style={{textDecoration:"underline"}}>Browse assets</Link>.</div>}
         <div id="wishlist" className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Wishlist</h2><p>Your saved products.</p></div></div>
         {saved.length ? <div className="page-grid">{saved.map(p=><article className="product-card" key={p.id}><div className="product-image-wrap">{p.thumbnail_url&&<img src={p.thumbnail_url} alt={p.title} className="product-image"/>}</div><div className="product-title">{p.title}</div><button className="btn btn-secondary" onClick={()=>removeWishlist(p.id)}>Remove from wishlist</button></article>)}</div> : <p className="muted">No favorites saved yet.</p>}
+        <div className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Notifications</h2><p>Messages from Edit Market Pro.</p></div></div>
+        {notifications.length ? <div style={{display:"grid",gap:10}}>{notifications.map((n:any)=><div className="stat-card" key={n.id}><strong>{n.title}</strong><p>{n.message}</p><small>{new Date(n.created_at).toLocaleDateString("fr-FR")}</small></div>)}</div> : <p className="muted">No notifications yet.</p>}
         <div id="account" className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Account settings</h2><p>Update your contact details.</p></div></div>
         <form className="admin-form" onSubmit={saveProfile}>
           <div className="field"><label>Email</label><input value={email} disabled/></div>

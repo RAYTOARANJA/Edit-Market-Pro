@@ -2,34 +2,59 @@
 
 Premium digital creative-asset marketplace built with Next.js App Router.
 
-## Included in this first implementation
+## Current project
 
-- Responsive premium dark storefront
-- Landing page, category navigation and marketplace
-- Product detail pages and catalog seed data
+The repository contains the first storefront prototype and the initial secure Supabase system foundation.
+
+### Storefront prototype
+- Responsive marketplace, category navigation and product detail pages
 - Search, category/software filters and sorting
-- Local wishlist and personal library preview
-- Account, checkout and downloads placeholder pages
-- Admin appearance preview
-- Separate MGA and EUR product price fields
-- Language selector with saved preference
-- Vercel-ready Next.js project structure
+- Product catalog preview and separate MGA/EUR display prices
+- Initial customer dashboard and admin workspace UI
 
-## Run locally
+### System foundation added
+- Supabase browser/server clients
+- Supabase Auth email/password and OAuth sign-in wiring
+- Auth callback route
+- Middleware protection for customer dashboard and single-admin routes
+- Supabase migration for profiles, categories, products, private download targets, orders, memberships, wishlist, notifications and site settings
+- Row Level Security policies and single-admin allowlist
+- Purchase-verified download endpoint with short-lived private-storage links
+- Setup instructions in `docs/SYSTEM_SETUP.md`
+
+## Local development
+
+1. Install dependencies:
 
 ```bash
 npm install
+```
+
+2. Copy `.env.example` to `.env.local` and add the Supabase project URL and anon key.
+
+3. Run the Supabase migration from the SQL Editor:
+
+`supabase/migrations/0001_marketplace_core.sql`
+
+4. Start the development server:
+
+```bash
 npm run dev
 ```
 
-## Deploy
+## Deployment
 
-Import this repository into Vercel and deploy using the default Next.js settings.
+Import this repository into Vercel. Add the same Supabase public environment variables in Vercel before deploying. See `docs/SYSTEM_SETUP.md` for administrator and OAuth callback configuration.
 
-## Important: integrations not activated yet
+## Important phase boundaries
 
-Authentication, persistent product management, protected administration, order records, secure file storage, payment providers and payment webhooks are intentionally not connected. Browser localStorage is used only for preview interactions. Do not use it as proof of payment or as an authorization mechanism.
+- The payment providers and payment webhooks are not connected yet.
+- The download endpoint only releases products attached to orders whose status has been verified as `paid`. No browser-only action can mark an order paid.
+- The membership plans are seeded, but their final access-versus-discount rule still needs confirmation.
+- The existing dashboard and admin screens still need their full database CRUD wiring.
+- The registration/profile screens and full order/receipt workflow remain to be completed.
+- The final visual design refinement is a separate phase.
 
-The next phase is Supabase schema, authentication, server-side admin authorization, storage policies and payment integrations after the provider/currency requirements are confirmed.
+Do not treat this prototype as a completed production marketplace until the remaining workflows have been implemented and tested.
 
-Admin contact: editmarketpronew@gmail.com
+Administrator email: `editmarketpronew@gmail.com`

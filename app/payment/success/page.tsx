@@ -20,13 +20,15 @@ export default function PaymentSuccessPage() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || !auth.user) { setStatus("signed-out"); return; }
 
-      const { data, error } = await supabase.from("orders").select("status")
+      const { data, error } = await supabase.from("orders")
+        .select("status,payments(provider,status)")
         .eq("order_number", reference).eq("user_id", auth.user.id).maybeSingle();
       if (error) { setStatus("unavailable"); return; }
       if (!data) { setStatus("not-found"); return; }
 
       let nextStatus = data.status as OrderStatus;
-      if (nextStatus === "pending" || nextStatus === "failed") {
+      const isPapiOrder = Array.isArray(data.payments) && data.payments.some((payment: any) => payment.provider === "papi");
+      if (isPapiOrder && (nextStatus === "pending" || nextStatus === "failed")) {
         try {
           const recovery = await fetch("/api/payments/papi/reconcile", {
             method: "POST",
@@ -39,7 +41,7 @@ export default function PaymentSuccessPage() {
             if (recovered.paid) nextStatus = "paid";
           }
         } catch {
-          // The order remains unpaid until a trusted webhook or recovery confirms it.
+          // Keep the order unpaid unless PAPI or its signed webhook confirms payment.
         }
       }
       setStatus(nextStatus);

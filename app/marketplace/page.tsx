@@ -1,19 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { categories, products, software } from "@/lib/catalog";
 import ProductCard from "@/components/product-card";
 import { PageIntro } from "@/components/site-shell";
 
 export default function Marketplace() {
-  const params = useSearchParams();
-  const initial = params.get("category") || "All assets";
-  const [category,setCategory] = useState(initial);
+  const [category,setCategory] = useState("All assets");
   const [app,setApp] = useState("All software");
   const [query,setQuery] = useState("");
   const [sort,setSort] = useState("featured");
+  useEffect(() => {
+    const selected = new URLSearchParams(window.location.search).get("category");
+    if (selected) setCategory(selected);
+  }, []);
   const filtered = useMemo(() => {
     let list = products.filter(p => (category==="All assets" || p.category===category || p.software===category) && (app==="All software" || p.software===app) && (p.title+" "+p.category+" "+p.software).toLowerCase().includes(query.toLowerCase()));
     if(sort==="price-low") list=[...list].sort((a,b)=>a.priceEUR-b.priceEUR);

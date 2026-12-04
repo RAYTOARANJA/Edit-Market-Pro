@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       }).eq("id", membershipAttempt.id);
       if (attemptUpdateError) throw attemptUpdateError;
       if (membershipAttempt.membership_subscription_id) {
-        if (paid) await admin.from("membership_subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",membershipAttempt.user_id).eq("status","active").neq("id",membershipAttempt.membership_subscription_id);
+        if (paid) await admin.from("subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",membershipAttempt.user_id).eq("status","active").neq("id",membershipAttempt.membership_subscription_id);
         let periodEnd: Date | null = null;
         if (paid) {
           const { data: plan } = await admin.from("plans").select("billing_interval").eq("id", membershipAttempt.plan_id).maybeSingle();
@@ -77,10 +77,10 @@ export async function POST(request: Request) {
           else if (interval === "2_years") periodEnd.setFullYear(periodEnd.getFullYear()+2);
           else periodEnd = null;
         }
-        const { error: subscriptionUpdateError } = await admin.from("membership_subscriptions").update({
+        const { error: subscriptionUpdateError } = await admin.from("subscriptions").update({
           status: paid ? "active" : "expired",
-          current_period_start: paid ? now.toISOString() : null,
-          current_period_end: paid ? periodEnd?.toISOString() || null : null,
+          started_at: paid ? now.toISOString() : null,
+          expires_at: paid ? periodEnd?.toISOString() || null : null,
           updated_at: now.toISOString(),
         }).eq("id", membershipAttempt.membership_subscription_id);
         if (subscriptionUpdateError) throw subscriptionUpdateError;

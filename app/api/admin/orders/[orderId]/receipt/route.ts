@@ -51,19 +51,28 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
     .eq("id", orderId)
     .maybeSingle();
   if (error || !order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  if (order.status !== "paid" || !order.paid_at) {
+    return NextResponse.json({ error: "A receipt is available only for a confirmed paid order." }, { status: 409 });
+  }
 
-  const [{ data: items }, { data: payments }, { data: customer }] = await Promise.all([
+  const [{ data: items, error: itemsError }, { data: payments, error: paymentsError }, { data: customer, error: customerError }] = await Promise.all([
     admin.from("order_items").select("product_title,quantity,unit_price,currency").eq("order_id", order.id),
     admin.from("payments").select("provider,status,amount,currency,provider_reference,paid_at").eq("order_id", order.id),
     admin.from("profiles").select("full_name,email,whatsapp_number").eq("id", order.user_id).maybeSingle(),
   ]);
+  if (itemsError || paymentsError || customerError) {
+    return NextResponse.json({ error: "Receipt details could not be loaded." }, { status: 500 });
+  }
+  if (!payments?.some((payment: any) => payment.status === "succeeded")) {
+    return NextResponse.json({ error: "No confirmed successful payment is attached to this order." }, { status: 409 });
+  }
 
   const lines = [
     "EDIT MARKET PRO — PAYMENT RECEIPT",
     "Receipt / Order: " + order.order_number,
     "Status: " + String(order.status).toUpperCase(),
     "Created: " + new Date(order.created_at).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC",
-    "Paid at: " + (order.paid_at ? new Date(order.paid_at).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC" : "Not paid"),
+    "Paid at: " + new Date(order.paid_at).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC",
     "Customer: " + (customer?.full_name || "Customer"),
     "Email: " + (customer?.email || order.customer_email || "Not provided"),
     "WhatsApp: " + (customer?.whatsapp_number || "Not provided"),

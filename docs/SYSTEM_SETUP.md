@@ -1,63 +1,45 @@
-# Edit Market Pro — System foundation
+# Edit Market Pro — system setup
 
-This repository is being connected in phases. This phase establishes the marketplace data model and account/security foundation. Payment providers and the visual redesign are intentionally out of scope for this phase.
+## Existing Supabase project
 
-## 1. Supabase project
+Project URL: `https://ynsuvugbeqvghktfilvi.supabase.co`
 
-1. Create a Supabase project.
-2. Open **SQL Editor** and run the complete migration:
-   all SQL files in `supabase/migrations/`, in numeric order (`0001`, then `0002`).
-3. In **Project Settings → API**, copy the Project URL and anon/public key.
-4. In your local project, create `.env.local` from `.env.example` and fill in those values.
-5. Keep all real environment values out of GitHub. Never put a service-role key in a browser variable.
+The current Supabase project has already been provisioned. The schema includes profiles, categories, products, private product delivery records, plans, orders, order items, payments, subscriptions, downloads, notifications, site settings, WhatsApp campaigns, wishlist items and product download targets.
 
-Required environment values:
+Row Level Security is enabled. Public visitors can read only active categories, published products and active plans. Customers can read their own profile, orders, wishlist and downloads. Administrator operations are checked against the verified admin profile role.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `ADMIN_EMAIL` (the migration and app default to `editmarketpronew@gmail.com`)
+The private `product-files` bucket is reserved for product assets. Product download links are not exposed through public product queries. The download API verifies ownership of a paid order before redirecting to an external URL or short-lived storage URL.
 
-Add the same public Supabase values to the Vercel project's Environment Variables before deployment.
+## Environment variables
 
-## 2. Administrator
+Add these variables to Vercel for Production, Preview and Development:
 
-Create/verify the administrator account in Supabase Authentication using exactly:
+- `NEXT_PUBLIC_SUPABASE_URL=https://ynsuvugbeqvghktfilvi.supabase.co`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xm3flc_Y_VS49m1cDfe7HA_rlfnQvC1`
+- `ADMIN_EMAIL=editmarketpronew@gmail.com`
 
-`editmarketpronew@gmail.com`
+The publishable key is intended for browser use. RLS is the security boundary. Never place a service-role key in a variable beginning with `NEXT_PUBLIC_` or commit it to GitHub.
 
-The application middleware allows that email into `/admin`. The database migration independently maintains an allowlist and uses it in Row Level Security policies. No other customer email is an administrator.
+## Administrator account
 
-## 3. Authentication providers
+Create or verify the account in Supabase Authentication using exactly `editmarketpronew@gmail.com`. The database trigger grants the admin role only after Supabase confirms the email address. Other email addresses remain customers.
 
-Email/password sign-in uses Supabase Auth. For Google, Apple and Microsoft sign-in, enable each provider in **Authentication → Sign In / Providers**, configure its provider credentials, and add the production callback URL:
+## Authentication providers
+
+Email/password registration and sign-in use Supabase Auth. Google, Apple and Microsoft OAuth require enabling each provider and configuring provider credentials in Supabase Authentication. Add the production callback URL:
 
 `https://YOUR_DOMAIN/auth/callback`
 
-For local development, also add:
+For local development:
 
 `http://localhost:3000/auth/callback`
 
-The callback route exchanges the one-time authorization code for a Supabase session.
+## Payment integrations
 
-## 4. Data model created
+Checkout currently creates a pending order with the product price read from the database. It does not charge a customer or mark an order paid. Stripe and PAPI require merchant credentials, verified callback/webhook endpoints and provider-specific request/response handling before live payments can be enabled.
 
-- Profiles with email, name and WhatsApp contact
-- Categories and published/draft products
-- EUR and MGA product prices, compatibility and formats
-- Up to multiple private download targets per product
-- Orders and order items with pending/paid/failed/refunded states
-- Free, Pro, Pro+ and Elite membership plan records
-- Customer memberships, wishlist and notifications
-- Site settings and a single-admin allowlist
+Never unlock downloads based on a browser redirect or a client-side success message. Only a trusted provider webhook may mark a payment successful and an order paid.
 
-Membership plan prices are seeded with the values discussed so far. Benefits are stored as editable JSON and still need the final access/discount rule confirmed before membership entitlements are activated.
+## Current phase boundaries
 
-## 5. Download protection
-
-The API route `/api/downloads/[downloadId]` checks the authenticated user and calls a database function that only returns a download target when that user owns a product in an order marked `paid`. Files stored in the private `product-files` bucket receive a short-lived signed URL.
-
-The payment integration is not connected yet. Therefore, no order should be marked paid manually from the browser, and the download endpoint will not unlock a pending order. A trusted payment webhook will be added in the later payment phase.
-
-## 6. Current phase boundaries
-
-This is the backend foundation, not a finished production marketplace yet. Remaining system work includes wiring product management and customer pages to the database, finishing account registration/profile screens, order creation and receipts, and completing the admin CRUD workflows. The next separate phases are visual design refinement and payment-provider integration.
+The existing storefront layout and styles have been preserved. Functional work is being completed first; visual redesign is deferred. The payment gateways, receipt PDF generation, outgoing email/WhatsApp delivery, and complete storage upload workflow still require implementation and credentials.

@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   const session = event?.data?.object;
 
-  if (event.type === "checkout.session.completed" && session?.metadata?.membership_subscription_id) {
+  if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && session?.metadata?.membership_subscription_id) {
     const membershipId = session.metadata.membership_subscription_id;
     const reference = session.metadata.membership_reference;
     const paid = session.mode === "subscription" || session.payment_status === "paid";
@@ -63,6 +63,7 @@ export async function POST(request: Request) {
         if (subscriptionData.current_period_end) periodEnd = new Date(subscriptionData.current_period_end * 1000);
       }
       const now = new Date().toISOString();
+      await admin.from("membership_subscriptions").update({status:"expired",updated_at:now}).eq("user_id", membership.user_id).eq("status","active").neq("id",membership.id);
       const { error: updateError } = await admin.from("membership_subscriptions").update({
         status: providerStatus,
         provider_subscription_id: subscriptionId || null,

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Sparkles, Play, ChevronRight, Search } from "lucide-react";
-import { getActiveCategoryNames, getPublishedProducts } from "@/lib/catalog-db";
+import { getActiveCategoryNames, getPublishedProducts, getHomePlans, getStorefrontSettings } from "@/lib/catalog-db";
 import ProductCard from "@/components/product-card";
 
 const collections = [
@@ -9,14 +9,14 @@ const collections = [
   {title:"Sound that sets the scene",tag:"AUDIO & SFX",image:"https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1100&q=85",category:"Sound Effects"}
 ];
 
-export const dynamic = "force-dynamic";\n\nexport default async function Home() {\n  const [categories, products] = await Promise.all([getActiveCategoryNames(), getPublishedProducts()]);
+export const dynamic = "force-dynamic";\n\nexport default async function Home() {\n  const [categories, products, plans, settings] = await Promise.all([getActiveCategoryNames(), getPublishedProducts(), getHomePlans(), getStorefrontSettings()]);
   return <>
     <section className="hero hero-artlist">
       <div className="hero-backdrop" aria-hidden="true"><span/><span/><span/></div>
       <div className="hero-content">
         <span className="eyebrow"><i className="eyebrow-dot"/> YOUR CREATIVE TOOLKIT STARTS HERE</span>
-        <h1>Everything you need<br/>to <span className="gradient-text">make it happen.</span></h1>
-        <p>Discover a world of premium templates, motion graphics, footage, music and creative tools — selected for the people who make.</p>
+        <h1>{settings.hero}</h1>
+        <p>{settings.tagline}</p>
         <form className="hero-search" action="/marketplace">
           <Search size={19}/>
           <input name="search" placeholder="What are you creating today?" aria-label="Search creative assets"/>
@@ -45,7 +45,7 @@ export const dynamic = "force-dynamic";\n\nexport default async function Home() 
     <section className="creator-banner"><div><span className="eyebrow">YOUR NEXT PROJECT STARTS HERE</span><h2>Less searching.<br/><span className="gradient-text">More creating.</span></h2><p>One carefully organized destination for the creative assets that help turn good ideas into great work.</p><Link href="/marketplace" className="btn btn-primary">Browse the catalog <ArrowRight size={15}/></Link></div><div className="creator-orbit"><div className="orbit-ring"/><div className="orbit-core"><Play size={28} fill="currentColor"/></div><span className="orbit-label">CREATE WITHOUT LIMITS</span></div></section>
 
     <section className="section membership-section" id="membership"><div className="section-head"><div><span className="eyebrow">MEMBERSHIP</span><h2>Make room for more ideas.</h2><p>Choose the access that fits your creative journey.</p></div></div>
-      <div className="pricing-grid">{[{n:"Free",p:"€0",d:"A place to start exploring",f:["Browse public products","Save your favorites","Build your library"]},{n:"Pro",p:"€20",d:"Monthly creative access",f:["Member product access","Personal library","New releases"]},{n:"Pro+",p:"€60",d:"More room to create",f:["Everything in Pro","Expanded collections","Priority updates"]},{n:"Elite",p:"€240",d:"The complete experience",f:["Full premium experience","Curated bundles","Member updates"]}].map((x,i)=><div className={"price-card "+(i===2?"featured":"")} key={x.n}><span className="eyebrow">{i===2?"CREATOR FAVORITE":"CREATOR PLAN"}</span><h3>{x.n}</h3><div className="amount">{x.p}</div><p>{x.d}</p><ul>{x.f.map(a=><li key={a}><Check size={13}/>{a}</li>)}</ul><Link href="/login" className={"btn "+(i===2?"btn-primary":"btn-secondary")}>Get started <ArrowRight size={14}/></Link></div>)}</div>
+      <div className="pricing-grid">{plans.map((x,i)=><div className={"price-card "+(i===2?"featured":"")} key={x.n}><span className="eyebrow">{i===2?"CREATOR FAVORITE":"CREATOR PLAN"}</span><h3>{x.n}</h3><div className="amount">{x.p}</div><p>{x.d}</p><ul>{x.f.map(a=><li key={a}><Check size={13}/>{a}</li>)}</ul><Link href="/login" className={"btn "+(i===2?"btn-primary":"btn-secondary")}>Get started <ArrowRight size={14}/></Link></div>)}</div>
       <p className="pricing-note">Prices shown are plan references. Membership billing and payment activation will be configured separately.</p>
     </section>
   </>;

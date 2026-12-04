@@ -6,7 +6,7 @@ This repository is being connected in phases. This phase establishes the marketp
 
 1. Create a Supabase project.
 2. Open **SQL Editor** and run the complete migration:
-   `supabase/migrations/0001_marketplace_core.sql`.
+   all SQL files in `supabase/migrations/`, in numeric order (`0001`, then `0002`).
 3. In **Project Settings → API**, copy the Project URL and anon/public key.
 4. In your local project, create `.env.local` from `.env.example` and fill in those values.
 5. Keep all real environment values out of GitHub. Never put a service-role key in a browser variable.

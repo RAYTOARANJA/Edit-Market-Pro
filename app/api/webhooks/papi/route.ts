@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cancelPreviousMemberships } from "@/lib/subscriptions-server";
 
 export const runtime = "nodejs";
 
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
       }).eq("id", membershipAttempt.id);
       if (attemptUpdateError) throw attemptUpdateError;
       if (membershipAttempt.membership_subscription_id) {
-        if (paid) await admin.from("subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",membershipAttempt.user_id).eq("status","active").neq("id",membershipAttempt.membership_subscription_id);
+        if (paid) await cancelPreviousMemberships(admin, membershipAttempt.user_id, membershipAttempt.membership_subscription_id);
         let periodEnd: Date | null = null;
         if (paid) {
           const { data: plan } = await admin.from("plans").select("billing_interval").eq("id", membershipAttempt.plan_id).maybeSingle();

@@ -48,6 +48,7 @@ function mapProduct(row: DbProduct): Product {
 }
 
 export async function getPublishedProducts(): Promise<Product[]> {
+  if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
@@ -68,6 +69,7 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
 }
 
 export async function getActiveCategoryNames(): Promise<string[]> {
+  if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
@@ -84,6 +86,7 @@ export async function getActiveCategoryNames(): Promise<string[]> {
 export type HomePlan = { n:string; p:string; d:string; f:string[] };
 
 export async function getHomePlans(): Promise<HomePlan[]> {
+  if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("plans")
@@ -104,6 +107,7 @@ export async function getHomePlans(): Promise<HomePlan[]> {
 
 export async function getStorefrontSettings(): Promise<{brand:string;tagline:string;hero:string}> {
   const fallback = { brand:"Edit Market Pro", tagline:"Discover premium creative resources for every creator.", hero:"Everything you need to make it happen." };
+  if (!isSupabaseConfigured) return fallback;
   const supabase = await createClient();
   const { data, error } = await supabase.from("site_settings").select("value").eq("key","storefront").maybeSingle();
   if (error || !data?.value) return fallback;

@@ -22,6 +22,11 @@ export async function POST(request: Request) {
   const { data: auth, error: authError } = await userClient.auth.getUser();
   if (authError || !auth.user) return NextResponse.json({ error: "Sign in before checkout." }, { status: 401 });
 
+  const { data: product } = await userClient.from("products").select("price_mga")
+    .eq("slug", body.slug).eq("status", "published").maybeSingle();
+  if (!product) return NextResponse.json({ error: "Product not found." }, { status: 404 });
+  if (Number(product.price_mga) < 300) return NextResponse.json({ error: "PAPI requires a minimum payment of 300 MGA." }, { status: 400 });
+
   const { data: profile } = await userClient.from("profiles")
     .select("full_name,whatsapp_number")
     .eq("id", auth.user.id)
@@ -41,7 +46,6 @@ export async function POST(request: Request) {
     userClient.from("order_items").select("product_title").eq("order_id", orderId).limit(1).single(),
   ]);
   if (!order || !item) return NextResponse.json({ error: "Order details could not be loaded." }, { status: 500 });
-  if (Number(order.total) < 300) return NextResponse.json({ error: "PAPI requires a minimum payment of 300 MGA." }, { status: 400 });
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
   const payload = {

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Product } from "@/lib/catalog";
 import { software } from "@/lib/catalog";
 import ProductCard from "@/components/product-card";
+import MediaPlayer from "@/components/media-player";
 import { PageIntro } from "@/components/site-shell";
 
 export default function Marketplace() {
@@ -16,6 +17,7 @@ export default function Marketplace() {
   const [query,setQuery] = useState("");
   const [sort,setSort] = useState("featured");
   const [filtersOpen,setFiltersOpen] = useState(false);
+  const [siteMedia,setSiteMedia] = useState<any>({});
   useEffect(() => {
     const supabase = createClient();
     const params = new URLSearchParams(window.location.search);
@@ -24,9 +26,11 @@ export default function Marketplace() {
     if (selected) setCategory(selected);
     if (search) setQuery(search);
     Promise.all([
+      supabase.from("site_settings").select("value").eq("key","storefront").maybeSingle(),
       supabase.from("categories").select("name").eq("is_active", true).order("sort_order"),
       supabase.from("products").select("id,slug,title,description,software,price_mga,price_eur,old_price_eur,formats,compatibility,thumbnail_url,preview_image_url,preview_video_url,downloads,rating,is_featured,categories(name,software)").eq("status", "published").order("created_at", { ascending: false })
-    ]).then(([categoryResult, productResult]) => {
+    ]).then(([settingsResult, categoryResult, productResult]) => {
+      if (settingsResult.data?.value) setSiteMedia(settingsResult.data.value);
       if (categoryResult.data) setCategories(categoryResult.data.map((row: any) => row.name));
       if (productResult.data) setProducts(productResult.data.map((row: any) => {
         const categoryRow = Array.isArray(row.categories) ? row.categories[0] : row.categories;
@@ -59,6 +63,7 @@ export default function Marketplace() {
   const clear = () => {setQuery("");setCategory("All assets");setApp("All software");};
   return <>
     <PageIntro eyebrow="THE EDIT MARKET PRO CATALOG" title="Find your creative edge." description="Explore a curated library of professional templates, motion graphics, footage, audio and tools. Search by asset, category or editing software."/>
+    {(siteMedia.marketplaceBannerUrl||siteMedia.categoryVideoUrl) && <div className="site-media-preview" style={siteMedia.marketplaceBannerUrl?{backgroundImage:"linear-gradient(90deg,rgba(9,9,13,.5),rgba(9,9,13,.2)),url("+siteMedia.marketplaceBannerUrl+")",backgroundSize:"cover",backgroundPosition:"center",minHeight:180}:undefined}>{siteMedia.categoryVideoUrl&&<MediaPlayer url={siteMedia.categoryVideoUrl} title="Marketplace category preview"/>}</div>}
     <div className="catalog-search-wrap"><div className="search-box catalog-search"><Search size={19}/><input placeholder="Search the creative library..." value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</div><button className="filter-toggle" onClick={()=>setFiltersOpen(!filtersOpen)}><SlidersHorizontal size={15}/> Filters</button></div>
     <div className="catalog-tabs">{["All assets","After Effects","Premiere Pro","DaVinci Resolve","Footage","Music","Sound Effects","Bundles"].map(x=><button key={x} className={category===x?"active":""} onClick={()=>setCategory(x)}>{x}</button>)}</div>
     <div className="market-layout market-layout-new">

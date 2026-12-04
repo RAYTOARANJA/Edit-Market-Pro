@@ -14,7 +14,7 @@ export async function POST(request:Request){
   const {data:profile}=await userClient.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
   const adminAccess=profile?.role==="admin"&&auth.user.email?.toLowerCase()==="editmarketpronew@gmail.com"&&Boolean(auth.user.email_confirmed_at);
   const admin=createAdminClient();
-  let query=admin.from("membership_subscriptions").select("*").eq("id",body.subscriptionId);
+  let query=admin.from("subscriptions").select("*").eq("id",body.subscriptionId);
   if(!adminAccess)query=query.eq("user_id",auth.user.id);
   const {data:membership,error}=await query.maybeSingle();
   if(error||!membership)return NextResponse.json({error:"Subscription not found."},{status:404});
@@ -27,11 +27,11 @@ export async function POST(request:Request){
     });
     const result=await response.json();
     if(!response.ok)return NextResponse.json({error:result?.error?.message||"Stripe could not schedule cancellation."},{status:502});
-    const {error:updateError}=await admin.from("membership_subscriptions").update({cancel_at_period_end:true,current_period_end:result.current_period_end?new Date(result.current_period_end*1000).toISOString():membership.current_period_end,updated_at:new Date().toISOString()}).eq("id",membership.id);
+    const {error:updateError}=await admin.from("subscriptions").update({cancel_at_period_end:true,expires_at:result.current_period_end?new Date(result.current_period_end*1000).toISOString():membership.expires_at,updated_at:new Date().toISOString()}).eq("id",membership.id);
     if(updateError)return NextResponse.json({error:"Cancellation was sent to Stripe but could not be saved locally."},{status:500});
     return NextResponse.json({success:true,cancelAtPeriodEnd:true});
   }
-  const {error:updateError}=await admin.from("membership_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("id",membership.id);
+  const {error:updateError}=await admin.from("subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("id",membership.id);
   if(updateError)return NextResponse.json({error:"Could not cancel this membership."},{status:500});
   return NextResponse.json({success:true,cancelAtPeriodEnd:false});
 }

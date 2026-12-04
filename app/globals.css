@@ -59,3 +59,5 @@ body{font-family:var(--emp-body-font,'DM Sans'),sans-serif}
 .site-media-preview iframe,.site-media-preview video{display:block;width:100%;aspect-ratio:16/9;border:0;object-fit:cover}
 .product-preview-frame iframe.detail-image,.product-preview-frame video.detail-image{display:block;height:auto;min-height:280px;aspect-ratio:16/9;object-fit:cover}
 @media(max-width:700px){.hero-background-media{opacity:.24}.software-logo-item img{max-width:80px;max-height:24px}}
+
+.collection-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;z-index:0}.collection-card iframe.collection-media{pointer-events:auto}.collection-card .collection-shade,.collection-card .collection-copy{z-index:2}

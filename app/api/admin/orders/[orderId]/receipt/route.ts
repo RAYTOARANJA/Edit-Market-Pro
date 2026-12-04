@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient as createUserClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -46,10 +45,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
   if (profile?.role !== "admin" || !verifiedAdmin) {
     return NextResponse.json({ error: "Verified administrator access required." }, { status: 403 });
   }
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: "Receipt service is not configured." }, { status: 503 });
-
-  const admin = createAdminClient();
-  const { data: order, error } = await admin.from("orders")
+  const { data: order, error } = await userClient.from("orders")
     .select("id,order_number,status,currency,subtotal,total,customer_email,created_at,paid_at,user_id")
     .eq("id", orderId)
     .maybeSingle();
@@ -59,9 +55,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
   }
 
   const [{ data: items, error: itemsError }, { data: payments, error: paymentsError }, { data: customer, error: customerError }] = await Promise.all([
-    admin.from("order_items").select("product_title,quantity,unit_price,currency").eq("order_id", order.id),
-    admin.from("payments").select("provider,status,amount,currency,provider_reference,paid_at").eq("order_id", order.id),
-    admin.from("profiles").select("full_name,email,whatsapp_number").eq("id", order.user_id).maybeSingle(),
+    userClient.from("order_items").select("product_title,quantity,unit_price,currency").eq("order_id", order.id),
+    userClient.from("payments").select("provider,status,amount,currency,provider_reference,paid_at").eq("order_id", order.id),
+    userClient.from("profiles").select("full_name,email,whatsapp_number").eq("id", order.user_id).maybeSingle(),
   ]);
   if (itemsError || paymentsError || customerError) {
     return NextResponse.json({ error: "Receipt details could not be loaded." }, { status: 500 });

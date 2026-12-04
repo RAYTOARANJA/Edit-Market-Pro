@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Search, ShoppingBag, UserRound, Menu, X, Globe2, Command } from "lucide-react";
+import { Search, ShoppingBag, UserRound, Menu, X, Globe2, ChevronDown } from "lucide-react";
+
+const catalogLinks = [
+  ["Video templates", "After Effects"], ["Motion graphics", "Motion Graphics"],
+  ["Footage", "Footage"], ["Music", "Music"], ["Sound effects", "Sound Effects"],
+  ["Graphics & photos", "Graphics"], ["Plugins", "Plugins"], ["Bundles", "Bundles"]
+];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -21,11 +27,19 @@ export function SiteHeader() {
     setLanguage(value); localStorage.setItem("emp-language", value);
   };
   return <header className="site-header">
-    <Link href="/" className="brand"><span className="brand-mark">E</span><span>EDIT MARKET <b>PRO</b></span></Link>
+    <Link href="/" className="brand" aria-label="Edit Market Pro home"><span className="brand-mark">E</span><span>EDIT MARKET <b>PRO</b></span></Link>
+    <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X/> : <Menu/>}</button>
     <nav className={open ? "main-nav nav-open" : "main-nav"}>
-      <Link href="/marketplace" onClick={() => setOpen(false)}>Marketplace</Link>
-      <a href="/#categories" onClick={() => setOpen(false)}>Categories</a>
-      <a href="/#pricing" onClick={() => setOpen(false)}>Membership</a>
+      <div className="nav-dropdown">
+        <Link href="/marketplace" onClick={() => setOpen(false)}>Explore catalog <ChevronDown size={13}/></Link>
+        <div className="nav-dropdown-panel">
+          <div><small>EXPLORE BY ASSET</small>{catalogLinks.slice(0,4).map(([label,category])=><Link key={label} href={"/marketplace?category="+encodeURIComponent(category)} onClick={()=>setOpen(false)}>{label}</Link>)}</div>
+          <div><small>MORE TO DISCOVER</small>{catalogLinks.slice(4).map(([label,category])=><Link key={label} href={"/marketplace?category="+encodeURIComponent(category)} onClick={()=>setOpen(false)}>{label}</Link>)}</div>
+          <Link className="nav-feature" href="/marketplace" onClick={()=>setOpen(false)}><span>THE CREATIVE LIBRARY</span><b>Find everything for your next project.</b><em>Browse all assets ↗</em></Link>
+        </div>
+      </div>
+      <Link href="/marketplace?sort=popular" onClick={() => setOpen(false)}>Trending</Link>
+      <Link href="/#membership" onClick={() => setOpen(false)}>Membership</Link>
       <Link href="/dashboard" onClick={() => setOpen(false)}>My library</Link>
     </nav>
     <div className="header-actions">
@@ -34,7 +48,6 @@ export function SiteHeader() {
       <Link href="/marketplace" className="icon-button" aria-label="Search"><Search size={18}/></Link>
       <Link href="/login" className="icon-button" aria-label="Account"><UserRound size={18}/></Link>
       <Link href="/dashboard" className="icon-button bag-icon" aria-label="Library"><ShoppingBag size={18}/></Link>
-      <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X/> : <Menu/>}</button>
     </div>
   </header>;
 }
@@ -42,8 +55,8 @@ export function SiteHeader() {
 export function SiteFooter() {
   return <footer className="site-footer"><div className="footer-top">
     <Link href="/" className="brand"><span className="brand-mark">E</span><span>EDIT MARKET <b>PRO</b></span></Link>
-    <p>Creative resources for people who make things move.</p>
-    <div className="footer-links"><Link href="/marketplace">Explore</Link><Link href="/dashboard">My library</Link><Link href="/login">Account</Link><a href="mailto:editmarketpronew@gmail.com">Support</a></div>
+    <p>Everything you need to make your next creative project.</p>
+    <div className="footer-links"><Link href="/marketplace">Explore catalog</Link><Link href="/dashboard">My library</Link><Link href="/login">Account</Link><a href="mailto:editmarketpronew@gmail.com">Support</a></div>
   </div><div className="footer-bottom"><span>© {new Date().getFullYear()} Edit Market Pro. All rights reserved.</span><span>Made for creators, everywhere.</span></div></footer>;
 }
 

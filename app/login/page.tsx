@@ -12,7 +12,6 @@ export default function LoginPage() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [safeNext, setSafeNext] = useState("/dashboard");
   const [fullName, setFullName] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -57,7 +56,7 @@ export default function LoginPage() {
           password,
           options: {
             emailRedirectTo: window.location.origin + "/auth/callback?next=/dashboard",
-            data: { full_name: fullName.trim(), whatsapp: whatsapp.trim() }
+            data: { full_name: fullName.trim() }
           }
         });
         if (error) throw error;
@@ -139,7 +138,6 @@ export default function LoginPage() {
     <form onSubmit={submit}>
       {mode === "register" && <>
         <div className="field"><label>Full name</label><input required autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></div>
-        <div className="field"><label>WhatsApp number</label><input type="tel" autoComplete="tel" required value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} placeholder="+261 ..."/></div>
       </>}
       {mode !== "reset" && <div className="field"><label>Email address</label><input type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></div>}
       <div className="field"><label>{mode === "reset" ? "New password" : "Password"}</label><input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} required placeholder="At least 8 characters" value={password} onChange={e=>setPassword(e.target.value)}/></div>

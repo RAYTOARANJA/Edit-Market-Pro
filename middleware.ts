@@ -8,7 +8,7 @@ export async function middleware(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const pathname = request.nextUrl.pathname;
   const isAdminRoute = pathname.startsWith("/admin");
-  const isCustomerRoute = pathname.startsWith("/dashboard");
+  const isCustomerRoute = pathname.startsWith("/dashboard") || pathname.startsWith("/orders") || pathname.startsWith("/downloads");
 
   if (!url || !key) {
     if (isAdminRoute || isCustomerRoute) {
@@ -39,12 +39,12 @@ export async function middleware(request: NextRequest) {
   }
 
   if (isCustomerRoute && !user) {
-    return NextResponse.redirect(new URL("/login?next=/dashboard", request.url));
+    return NextResponse.redirect(new URL("/login?next=" + encodeURIComponent(pathname), request.url));
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/dashboard/:path*"],
+  matcher: ["/admin/:path*", "/dashboard/:path*", "/orders/:path*", "/downloads/:path*"],
 };

@@ -33,6 +33,98 @@ export async function POST(request: Request) {
   try { event = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Invalid event payload." }, { status: 400 }); }
 
   const session = event?.data?.object;
+
+  if (event.type === "checkout.session.completed" && session?.metadata?.membership_subscription_id) {
+    const membershipId = session.metadata.membership_subscription_id;
+    const reference = session.metadata.membership_reference;
+    const paid = session.mode === "subscription" || session.payment_status === "paid";
+    if (!paid) return NextResponse.json({ received: true, awaitingPayment: true });
+    try {
+      const admin = createAdminClient();
+      const { data: membership, error: membershipError } = await admin.from("membership_subscriptions")
+        .select("id,checkout_reference").eq("id", membershipId).maybeSingle();
+      if (membershipError || !membership || membership.checkout_reference !== reference) {
+        return NextResponse.json({ error: "Membership checkout reference mismatch." }, { status: 400 });
+      }
+      const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+      let providerStatus = "active";
+      let periodStart = new Date();
+      let periodEnd: Date | null = null;
+      if (session.mode === "subscription" && subscriptionId) {
+        const subscriptionResponse = await fetch("https://api.stripe.com/v1/subscriptions/" + encodeURIComponent(subscriptionId), {
+          headers: { Authorization: "Bearer " + secret }, cache: "no-store",
+        });
+        const subscriptionData = await subscriptionResponse.json();
+        if (!subscriptionResponse.ok) throw new Error(subscriptionData?.error?.message || "Unable to retrieve Stripe subscription.");
+        providerStatus = subscriptionData.status === "active" || subscriptionData.status === "trialing" ? "active"
+          : subscriptionData.status === "past_due" || subscriptionData.status === "unpaid" ? "past_due"
+          : subscriptionData.status === "canceled" ? "cancelled" : "pending";
+        if (subscriptionData.current_period_start) periodStart = new Date(subscriptionData.current_period_start * 1000);
+        if (subscriptionData.current_period_end) periodEnd = new Date(subscriptionData.current_period_end * 1000);
+      }
+      const now = new Date().toISOString();
+      const { error: updateError } = await admin.from("membership_subscriptions").update({
+        status: providerStatus,
+        provider_subscription_id: subscriptionId || null,
+        provider_customer_id: typeof session.customer === "string" ? session.customer : session.customer?.id || null,
+        current_period_start: paid ? periodStart.toISOString() : null,
+        current_period_end: periodEnd?.toISOString() || null,
+        updated_at: now,
+      }).eq("id", membership.id);
+      if (updateError) throw updateError;
+      await admin.from("membership_payment_attempts").update({
+        status: "succeeded", provider_reference: session.id, paid_at: now,
+      }).eq("membership_subscription_id", membership.id);
+      return NextResponse.json({ received: true, membership: true });
+    } catch (error) {
+      console.error("Stripe membership webhook failed:", error);
+      return NextResponse.json({ error: "Membership webhook processing failed." }, { status: 500 });
+    }
+  }
+
+  if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+    const subscription = event.data?.object;
+    const subscriptionId = subscription?.id;
+    if (!subscriptionId) return NextResponse.json({ error: "Missing Stripe subscription id." }, { status: 400 });
+    const providerStatus = event.type === "customer.subscription.deleted" || subscription.status === "canceled" ? "cancelled"
+      : subscription.status === "active" || subscription.status === "trialing" ? "active"
+      : subscription.status === "past_due" || subscription.status === "unpaid" ? "past_due" : "pending";
+    try {
+      const admin = createAdminClient();
+      const { error } = await admin.from("membership_subscriptions").update({
+        status: providerStatus,
+        cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+        current_period_start: subscription.current_period_start ? new Date(subscription.current_period_start * 1000).toISOString() : null,
+        current_period_end: subscription.current_period_end ? new Date(subscription.current_period_end * 1000).toISOString() : null,
+        updated_at: new Date().toISOString(),
+      }).eq("provider_subscription_id", subscriptionId);
+      if (error) throw error;
+      return NextResponse.json({ received: true, membership: true });
+    } catch (error) {
+      console.error("Stripe subscription update failed:", error);
+      return NextResponse.json({ error: "Subscription update failed." }, { status: 500 });
+    }
+  }
+
+  if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+    const invoice = event.data?.object;
+    const subscriptionId = typeof invoice?.subscription === "string" ? invoice.subscription : invoice?.subscription?.id;
+    if (subscriptionId) {
+      try {
+        const admin = createAdminClient();
+        const { error } = await admin.from("membership_subscriptions").update({
+          status: event.type === "invoice.paid" ? "active" : "past_due",
+          updated_at: new Date().toISOString(),
+        }).eq("provider_subscription_id", subscriptionId);
+        if (error) throw error;
+        return NextResponse.json({ received: true, membership: true });
+      } catch (error) {
+        console.error("Stripe membership invoice webhook failed:", error);
+        return NextResponse.json({ error: "Membership invoice webhook failed." }, { status: 500 });
+      }
+    }
+  }
+
   const supportedPaidEvent = event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded";
   const failedEvent = event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired";
   if (!supportedPaidEvent && !failedEvent) return NextResponse.json({ received: true, ignored: true });

@@ -9,10 +9,15 @@ export default function ProductCard({ product }: { product: Product }) {
   const [currency, setCurrency] = useState<"MGA" | "EUR">("EUR");
   const [saved, setSaved] = useState(false);
   useEffect(() => {
-    const c = localStorage.getItem("emp-currency");
-    if (c === "MGA" || c === "EUR") setCurrency(c);
+    const syncCurrency = () => {
+      const c = localStorage.getItem("emp-currency");
+      if (c === "MGA" || c === "EUR") setCurrency(c);
+    };
+    syncCurrency();
     const wishlist = JSON.parse(localStorage.getItem("emp-wishlist") || "[]");
     setSaved(wishlist.includes(product.slug));
+    window.addEventListener("emp-currency-change", syncCurrency);
+    return () => window.removeEventListener("emp-currency-change", syncCurrency);
   }, [product.slug]);
   const toggle = () => {
     const wishlist: string[] = JSON.parse(localStorage.getItem("emp-wishlist") || "[]");

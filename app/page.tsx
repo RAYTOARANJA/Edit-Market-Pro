@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Sparkles, Play, ChevronRight, Search } from "lucide-react";
-import { categories, products } from "@/lib/catalog";
+import { getActiveCategoryNames, getPublishedProducts } from "@/lib/catalog-db";
 import ProductCard from "@/components/product-card";
 
 const collections = [
@@ -9,7 +9,7 @@ const collections = [
   {title:"Sound that sets the scene",tag:"AUDIO & SFX",image:"https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1100&q=85",category:"Sound Effects"}
 ];
 
-export default function Home() {
+export default async function Home() {\n  const [categories, products] = await Promise.all([getActiveCategoryNames(), getPublishedProducts()]);
   return <>
     <section className="hero hero-artlist">
       <div className="hero-backdrop" aria-hidden="true"><span/><span/><span/></div>

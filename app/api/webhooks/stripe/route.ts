@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     try {
       const admin = createAdminClient();
       const { data: membership, error: membershipError } = await admin.from("membership_subscriptions")
-        .select("id,checkout_reference").eq("id", membershipId).maybeSingle();
+        .select("id,user_id,checkout_reference").eq("id", membershipId).maybeSingle();
       if (membershipError || !membership || membership.checkout_reference !== reference) {
         return NextResponse.json({ error: "Membership checkout reference mismatch." }, { status: 400 });
       }

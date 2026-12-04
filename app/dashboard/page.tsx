@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [email,setEmail] = useState("");
   const [name,setName] = useState("");
   const [whatsapp,setWhatsapp] = useState("");
+  const [marketingOptIn,setMarketingOptIn] = useState(false);
   const [owned,setOwned] = useState<OwnedProduct[]>([]);
   const [saved,setSaved] = useState<OwnedProduct[]>([]);
   const [ordersCount,setOrdersCount] = useState(0);
@@ -25,13 +26,14 @@ export default function Dashboard() {
       if (!auth.user) { setMessage("Connectez-vous pour accéder à votre espace."); setLoading(false); return; }
       setEmail(auth.user.email || "");
       const [{ data: profile }, { data: orders }, { data: wishlist }, { data: notificationRows }] = await Promise.all([
-        supabase.from("profiles").select("full_name,whatsapp_number").eq("id",auth.user.id).maybeSingle(),
+        supabase.from("profiles").select("full_name,whatsapp_number,marketing_email_opt_in").eq("id",auth.user.id).maybeSingle(),
         supabase.from("orders").select("id,order_items(product_id,product_title,product_thumbnail_url,unit_price,currency)").eq("user_id",auth.user.id).eq("status","paid"),
         supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id),
         supabase.from("notifications").select("id,title,message,status,created_at").eq("user_id",auth.user.id).eq("channel","in_app").order("created_at",{ascending:false}).limit(10)
       ]);
       setName(profile?.full_name || "");
       setWhatsapp(profile?.whatsapp_number || "");
+      setMarketingOptIn(Boolean(profile?.marketing_email_opt_in));
       const purchases = (orders || []).flatMap((o:any) => (o.order_items || []).map((i:any) => ({ id:i.product_id || i.product_title, slug:"", title:i.product_title, thumbnail_url:i.product_thumbnail_url, price_eur:i.currency==="EUR"?Number(i.unit_price):0, price_mga:i.currency==="MGA"?Number(i.unit_price):0 })));
       const unique = Array.from(new Map(purchases.map((p:any)=>[p.id,p])).values()) as OwnedProduct[];
       setOwned(unique);
@@ -48,7 +50,7 @@ export default function Dashboard() {
     const supabase=createClient();
     const { data }=await supabase.auth.getUser();
     if(!data.user) return;
-    const {error}=await supabase.from("profiles").update({full_name:name,whatsapp_number:whatsapp}).eq("id",data.user.id);
+    const {error}=await supabase.from("profiles").update({full_name:name,whatsapp_number:whatsapp,marketing_email_opt_in:marketingOptIn,marketing_email_opt_in_at:marketingOptIn?new Date().toISOString():null}).eq("id",data.user.id);
     setMessage(error ? error.message : "Profil mis à jour.");
   }
 
@@ -88,6 +90,7 @@ export default function Dashboard() {
           <div className="field"><label>Email</label><input value={email} disabled/></div>
           <div className="field"><label>Full name</label><input value={name} onChange={e=>setName(e.target.value)}/></div>
           <div className="field full"><label>WhatsApp number</label><input type="tel" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)}/></div>
+          <div className="field full"><label style={{display:"flex",gap:10,alignItems:"flex-start"}}><input type="checkbox" checked={marketingOptIn} onChange={e=>setMarketingOptIn(e.target.checked)}/> J’accepte de recevoir par email les actualités, nouveautés et offres de Edit Market Pro. Je peux retirer mon accord à tout moment.</label></div>
           <div className="field full"><button className="btn btn-primary" type="submit"><UserCircle size={15}/> Save profile</button></div>
         </form>
       </>}

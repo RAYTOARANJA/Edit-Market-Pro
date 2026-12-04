@@ -443,8 +443,15 @@ values
  ('elite','Elite','The complete experience',240,0,'monthly','["Full premium experience","Curated bundles","Member updates"]'::jsonb,true,3)
 on conflict(code) do nothing;
 
-insert into storage.buckets(id,name,public,file_size_limit)
-values ('product-files','product-files',false,1073741824),('site-media','site-media',true,26214400)
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values
+  ('product-files','product-files',false,1073741824,null),
+  ('site-media','site-media',true,26214400,array[
+    'image/jpeg','image/png','image/webp','image/gif','image/svg+xml',
+    'video/mp4','video/webm','font/ttf','font/otf','font/woff','font/woff2',
+    'application/font-sfnt','application/vnd.ms-opentype','application/font-woff',
+    'application/font-woff2','application/octet-stream'
+  ])
 on conflict(id) do nothing;
 
 create policy product_files_admin_read on storage.objects for select to authenticated using (bucket_id='product-files' and (select private.is_admin()));

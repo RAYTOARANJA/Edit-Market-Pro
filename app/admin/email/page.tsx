@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Recipient = { id: string; email: string; full_name: string | null; marketing_email_opt_in: boolean; subscriptions?: { status: string; plans?: { code: string } | null }[] };
 type Campaign = { id: string; title: string; subject: string; status: string; total_recipients: number; sent_count: number; failed_count: number; created_at: string };
+type RecipientLog = { id: string; email: string; recipient_name: string | null; status: string; error_message: string | null; sent_at: string | null; brevo_message_id: string | null };
 
 const starterBody = "Bonjour {{prenom}},\n\nNous avons une nouveauté à partager avec vous !\n\nDécouvrez les dernières ressources créatives sur Edit Market Pro.\n\nÀ bientôt,\nL’équipe Edit Market Pro";
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
@@ -15,7 +16,7 @@ export default function EmailMarketingPage() {
   const [ready, setReady] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);\n  const [expandedCampaign, setExpandedCampaign] = useState<string | null>(null);\n  const [recipientLogs, setRecipientLogs] = useState<RecipientLog[]>([]);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState(starterBody);
@@ -78,7 +79,7 @@ export default function EmailMarketingPage() {
     return data.id as string;
   };
 
-  const sendCampaign = async (campaignId: string) => {
+  const showCampaignLogs = async (campaignId: string) => {\n    if (expandedCampaign === campaignId) { setExpandedCampaign(null); return; }\n    const supabase = createClient();\n    const { data, error } = await supabase.from("email_campaign_recipients").select("id,email,recipient_name,status,error_message,sent_at,brevo_message_id").eq("campaign_id", campaignId).order("created_at", { ascending: true });\n    if (error) { setNotice("Impossible de charger les détails : " + error.message); return; }\n    setRecipientLogs((data ?? []) as RecipientLog[]);\n    setExpandedCampaign(campaignId);\n  };\n\n  const sendCampaign = async (campaignId: string) => {
     if (!window.confirm("Confirmer l’envoi de cette campagne aux destinataires ayant accepté les emails marketing ?")) return;
     setBusy(true); setNotice("Envoi en cours… Ne ferme pas cette page.");
     const supabase = createClient();
@@ -115,9 +116,9 @@ export default function EmailMarketingPage() {
         <div className="field full"><label>Contenu de l’email</label><textarea rows={12} value={body} onChange={e=>setBody(e.target.value)} placeholder="Écris ton message ici…"/><small>Utilise {{prenom}} pour saluer le client par son prénom. Les retours à la ligne sont conservés.</small></div>
         <div className="field full" style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="btn btn-secondary" type="button" onClick={()=>setPreview(v=>!v)}><Eye size={15}/>{preview?"Masquer l’aperçu":"Prévisualiser"}</button><button className="btn btn-secondary" type="button" disabled={busy} onClick={createDraft}><Plus size={15}/>Enregistrer brouillon</button><button className="btn btn-primary" type="button" disabled={busy||eligible.length===0} onClick={saveAndSend}><Send size={15}/>{busy?"En cours…":"Enregistrer et envoyer"}</button></div>
       </div>
-      {preview&&<div className="stat-card" style={{marginTop:18}}><h3>Aperçu de l’email</h3><iframe title="Aperçu de l’email" srcDoc={html} sandbox="" style={{width:"100%",height:560,border:0,background:"#f3f4f8",borderRadius:12}}/></div>}
+      {preview&&<div className="stat-card" style={{marginTop:18}}><h3>Aperçu de l’email</h3><iframe title="Aperçu de l’email" srcDoc={html.replace(/\\{\\{params\\.prenom\\}\\}/g, "ami(e)") } sandbox="" style={{width:"100%",height:560,border:0,background:"#f3f4f8",borderRadius:12}}/></div>}
       <div id="history" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Historique des campagnes</h2><p>État des envois et résultats enregistrés.</p></div><button className="btn btn-secondary" type="button" onClick={()=>load()}><RefreshCw size={14}/> Actualiser</button></div>
-      {campaigns.length===0?<p className="muted">Aucune campagne pour le moment.</p>:campaigns.map(c=><div className="stat-card" key={c.id} style={{marginTop:10,display:"flex",justifyContent:"space-between",alignItems:"center",gap:14,flexWrap:"wrap"}}><div><strong>{c.title}</strong><small style={{display:"block"}}>{c.subject} · {new Date(c.created_at).toLocaleString("fr-FR")}</small><small>{c.sent_count} envoyé(s) · {c.failed_count} échec(s) · {c.total_recipients} destinataire(s)</small></div><div style={{display:"flex",alignItems:"center",gap:8}}><span className="badge">{c.status}</span>{c.status==="draft"&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>sendCampaign(c.id)}><Send size={14}/> Envoyer</button>}</div></div>)}
+      {campaigns.length===0?<p className="muted">Aucune campagne pour le moment.</p>:campaigns.map(c=><div className="stat-card" key={c.id} style={{marginTop:10,display:"flex",justifyContent:"space-between",alignItems:"center",gap:14,flexWrap:"wrap"}}><div><strong>{c.title}</strong><small style={{display:"block"}}>{c.subject} · {new Date(c.created_at).toLocaleString("fr-FR")}</small><small>{c.sent_count} envoyé(s) · {c.failed_count} échec(s) · {c.total_recipients} destinataire(s)</small></div><div style={{display:"flex",alignItems:"center",gap:8}}><span className="badge">{c.status}</span><button className="btn btn-secondary" type="button" onClick={()=>showCampaignLogs(c.id)}><Users size={14}/> Détails</button>{c.status==="draft"&&<button className="btn btn-primary" type="button" disabled={busy} onClick={()=>sendCampaign(c.id)}><Send size={14}/> Envoyer</button>}</div>{expandedCampaign===c.id&&<div style={{width:"100%",display:"grid",gap:8,marginTop:12}}>{recipientLogs.length===0?<small>Aucun détail de destinataire enregistré.</small>:recipientLogs.map(log=><div key={log.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--line, #ddd)",paddingTop:8}}><span><strong>{log.recipient_name||"Client"}</strong><small style={{display:"block"}}>{log.email}</small>{log.error_message&&<small style={{display:"block",color:"#c44"}}>{log.error_message}</small>}</span><small>{log.status}{log.sent_at?" · "+new Date(log.sent_at).toLocaleString("fr-FR"):""}</small></div>)}</div>}</div>)}
       <p className="notice" role="status" style={{marginTop:18}}>{notice||"Prêt."}</p>
       <p className="muted" style={{marginTop:10,fontSize:12}}>Les statistiques de livraison/ouverture détaillées nécessitent ensuite l’ajout du webhook Brevo. L’historique ci-dessus suit déjà les envois acceptés et les échecs API.</p>
     </section>

@@ -110,6 +110,8 @@ export type StorefrontSettings = {
   heroVideoUrl?:string; heroImageUrl?:string; marketplaceBannerUrl?:string;
   categoryBannerUrl?:string; categoryVideoUrl?:string;
   collection1ImageUrl?:string; collection2ImageUrl?:string; collection3ImageUrl?:string;
+  collection1VideoUrl?:string; collection2VideoUrl?:string; collection3VideoUrl?:string;
+  categoryMedia?:Record<string,{imageUrl?:string;videoUrl?:string}>;
   softwareLogos?:Record<string,string>;
   customFonts?:Array<{name:string;url:string;format:string}>;
   headingFont?:string; bodyFont?:string;

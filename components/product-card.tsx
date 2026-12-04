@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Heart, ArrowUpRight, Star } from "lucide-react";
 import { Product, formatPrice } from "@/lib/catalog";
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";\nimport { createClient } from "@/lib/supabase/client";
 
 export default function ProductCard({ product }: { product: Product }) {
   const [currency, setCurrency] = useState<"MGA" | "EUR">("EUR");

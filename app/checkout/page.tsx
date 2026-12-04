@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ShieldAlert, LockKeyhole } from "lucide-react";
+import { ArrowLeft, ShieldCheck, LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Product = {
@@ -19,10 +19,8 @@ export default function CheckoutPage() {
   const [slug, setSlug] = useState("");
   const [product, setProduct] = useState<Product | null>(null);
   const [currency, setCurrency] = useState<"EUR" | "MGA">("EUR");
-  const [provider, setProvider] = useState<"stripe" | "papi">("papi");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [orderId, setOrderId] = useState("");
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -51,7 +49,7 @@ export default function CheckoutPage() {
     });
   }, [slug]);
 
-  async function createOrder() {
+  async function startPayment() {
     setBusy(true);
     setMessage("");
     const supabase = createClient();
@@ -60,19 +58,21 @@ export default function CheckoutPage() {
       window.location.href = "/login?next=" + encodeURIComponent("/checkout?product=" + slug);
       return;
     }
-    const { data, error } = await supabase.rpc("create_pending_order", {
-      p_product_slug: slug,
-      p_currency: currency,
-      p_provider: provider,
-    });
-    if (error) {
-      setMessage("Impossible de créer la commande : " + error.message);
+
+    try {
+      const endpoint = currency === "MGA" ? "/api/payments/papi/create" : "/api/payments/stripe/create";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.url) throw new Error(result.error || "Unable to start payment.");
+      window.location.assign(result.url);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Payment could not be started.");
       setBusy(false);
-      return;
     }
-    setOrderId(data as string);
-    setMessage("Commande créée et enregistrée en attente. Le paiement en ligne n'est pas encore activé : aucun débit n'a été effectué. Ne considère pas cette commande comme payée.");
-    setBusy(false);
   }
 
   const amount = product ? (currency === "MGA" ? Number(product.price_mga) : Number(product.price_eur)) : 0;
@@ -86,22 +86,23 @@ export default function CheckoutPage() {
       <div className="stat-card" style={{ marginTop: 20 }}>
         <strong>{product.title}</strong><p>{product.description}</p><div className="amount">{formatted}</div>
       </div>
-      <div className="field" style={{ marginTop: 20 }}><label>Currency</label>
-        <select value={currency} onChange={e => { setCurrency(e.target.value as "EUR" | "MGA"); setOrderId(""); }}>
-          <option value="EUR">EUR — International</option><option value="MGA">MGA — Madagascar</option>
+      <div className="field" style={{ marginTop: 20 }}><label>Payment currency</label>
+        <select value={currency} onChange={e => { setCurrency(e.target.value as "EUR" | "MGA"); setMessage(""); }}>
+          <option value="EUR">EUR — International (Stripe)</option>
+          <option value="MGA">MGA — Madagascar (PAPI)</option>
         </select>
       </div>
-      <div className="field"><label>Payment method (gateway activation pending)</label>
-        <select value={provider} onChange={e => setProvider(e.target.value as "stripe" | "papi")}>
-          <option value="papi">PAPI — Madagascar mobile money</option><option value="stripe">Stripe — International</option>
-        </select>
+      <div className="notice"><ShieldCheck size={15} style={{ display: "inline", marginRight: 6 }} />
+        {currency === "MGA"
+          ? "Paiement sécurisé via PAPI : MVola, Airtel Money, Orange Money et carte BRED/Visa si ces moyens sont activés sur votre boutique PAPI."
+          : "Paiement sécurisé par carte via Stripe. Le montant est calculé côté serveur à partir du prix EUR enregistré."}
       </div>
-      <div className="notice"><ShieldAlert size={15} style={{ display: "inline", marginRight: 6 }} /> Les passerelles Stripe et PAPI nécessitent encore leurs identifiants marchands et leurs webhooks sécurisés. Cette étape enregistre uniquement une commande en attente.</div>
-      <button className="btn btn-primary" style={{ width: "100%", marginTop: 20 }} disabled={busy || !!orderId} onClick={createOrder}>{busy ? "Creating order…" : "Create pending order"}</button>
-      {orderId && <p className="notice" style={{ marginTop: 14 }}>Order reference: {orderId}</p>}
+      <button className="btn btn-primary" style={{ width: "100%", marginTop: 20 }} disabled={busy || amount <= 0} onClick={startPayment}>
+        {busy ? "Redirecting to secure payment…" : currency === "MGA" ? "Continue with PAPI" : "Continue with Stripe"}
+      </button>
       {message && <p className="notice" role="status" style={{ marginTop: 14 }}>{message}</p>}
     </>}
     <Link href="/marketplace" className="btn btn-secondary" style={{ width: "100%", marginTop: 16 }}><ArrowLeft size={15} /> Return to marketplace</Link>
-    <p style={{ fontSize: 11, marginTop: 14 }}><LockKeyhole size={12} style={{ display: "inline", marginRight: 5 }} /> Aucun téléchargement n'est débloqué avant confirmation serveur du paiement.</p>
+    <p style={{ fontSize: 11, marginTop: 14 }}><LockKeyhole size={12} style={{ display: "inline", marginRight: 5 }} /> Le téléchargement est débloqué uniquement après confirmation serveur du paiement.</p>
   </div></div>;
 }

@@ -6,35 +6,22 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  if (!stripeKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ error: "Stripe or server-side Supabase credentials are not configured." }, { status: 503 });
-  }
+  if (!stripeKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: "Stripe or server-side Supabase credentials are not configured." }, { status: 503 });
 
   let body: { slug?: string };
-  try { body = await request.json(); } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
-  if (!body.slug || typeof body.slug !== "string") {
-    return NextResponse.json({ error: "A product slug is required." }, { status: 400 });
-  }
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  if (!body.slug || typeof body.slug !== "string" || body.slug.length > 180) return NextResponse.json({ error: "A valid product slug is required." }, { status: 400 });
 
   const userClient = await createUserClient();
   const { data: auth, error: authError } = await userClient.auth.getUser();
   if (authError || !auth.user) return NextResponse.json({ error: "Sign in before checkout." }, { status: 401 });
 
-  const { data: product } = await userClient.from("products").select("price_eur")
-    .eq("slug", body.slug).eq("status", "published").maybeSingle();
+  const { data: product } = await userClient.from("products").select("price_eur").eq("slug", body.slug).eq("status", "published").maybeSingle();
   if (!product) return NextResponse.json({ error: "Product not found." }, { status: 404 });
   if (Number(product.price_eur) < 0.5) return NextResponse.json({ error: "Stripe requires a minimum EUR payment of 0.50." }, { status: 400 });
 
-  const { data: orderId, error: orderError } = await userClient.rpc("create_pending_order", {
-    p_product_slug: body.slug,
-    p_currency: "EUR",
-    p_provider: "stripe",
-  });
-  if (orderError || !orderId) {
-    return NextResponse.json({ error: orderError?.message || "Unable to create order." }, { status: 400 });
-  }
+  const { data: orderId, error: orderError } = await userClient.rpc("create_pending_order", { p_product_slug: body.slug, p_currency: "EUR", p_provider: "stripe" });
+  if (orderError || !orderId) return NextResponse.json({ error: orderError?.message || "Unable to create order." }, { status: 400 });
 
   const [{ data: order }, { data: item }] = await Promise.all([
     userClient.from("orders").select("id,order_number,total,customer_email").eq("id", orderId).single(),
@@ -43,9 +30,7 @@ export async function POST(request: Request) {
   if (!order || !item) return NextResponse.json({ error: "Order details could not be loaded." }, { status: 500 });
 
   const amountInCents = Math.round(Number(order.total) * 100);
-  if (!Number.isSafeInteger(amountInCents) || amountInCents < 50) {
-    return NextResponse.json({ error: "The EUR amount is below Stripe's minimum or invalid." }, { status: 400 });
-  }
+  if (!Number.isSafeInteger(amountInCents) || amountInCents < 50) return NextResponse.json({ error: "The EUR amount is below Stripe's minimum or invalid." }, { status: 400 });
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
   const form = new URLSearchParams();
@@ -68,31 +53,22 @@ export async function POST(request: Request) {
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
       headers: { Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded" },
-      body: form.toString(),
-      cache: "no-store",
+      body: form.toString(), cache: "no-store",
     });
     session = await response.json();
-    if (!response.ok) {
-      return NextResponse.json({ error: session?.error?.message || "Stripe rejected the checkout request." }, { status: 502 });
-    }
-  } catch {
-    return NextResponse.json({ error: "Could not contact Stripe. Your order remains pending." }, { status: 502 });
-  }
+    if (!response.ok) return NextResponse.json({ error: session?.error?.message || "Stripe rejected the checkout request." }, { status: 502 });
+  } catch { return NextResponse.json({ error: "Could not contact Stripe. Your order remains pending." }, { status: 502 }); }
 
-  if (typeof session.url !== "string" || typeof session.id !== "string") {
-    return NextResponse.json({ error: "Stripe returned an incomplete checkout session." }, { status: 502 });
-  }
+  if (typeof session.url !== "string" || typeof session.id !== "string") return NextResponse.json({ error: "Stripe returned an incomplete checkout session." }, { status: 502 });
+  let checkoutUrl: URL;
+  try { checkoutUrl = new URL(session.url); } catch { return NextResponse.json({ error: "Stripe returned an invalid checkout URL." }, { status: 502 }); }
+  if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.stripe.com") return NextResponse.json({ error: "Stripe returned an untrusted checkout URL." }, { status: 502 });
 
   try {
     const admin = createAdminClient();
-    const { error } = await admin.from("payments").update({
-      provider_reference: session.id,
-      provider_payload: { checkout_session_id: session.id },
-    }).eq("order_id", order.id).eq("provider", "stripe");
+    const { error } = await admin.from("payments").update({ provider_reference: session.id, provider_payload: { checkout_session_id: session.id } }).eq("order_id", order.id).eq("provider", "stripe");
     if (error) throw error;
-  } catch {
-    return NextResponse.json({ error: "Stripe session created, but its reference could not be stored." }, { status: 500 });
-  }
+  } catch { return NextResponse.json({ error: "Stripe session created, but its reference could not be stored." }, { status: 500 }); }
 
-  return NextResponse.json({ url: session.url, orderNumber: order.order_number });
+  return NextResponse.json({ url: checkoutUrl.toString(), orderNumber: order.order_number });
 }

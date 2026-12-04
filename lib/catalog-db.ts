@@ -46,7 +46,7 @@ function mapProduct(row: DbProduct): Product {
 }
 
 export async function getPublishedProducts(): Promise<Product[]> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
     .select("id,slug,title,description,software,price_mga,price_eur,old_price_eur,formats,compatibility,thumbnail_url,preview_image_url,preview_video_url,downloads,rating,is_featured,categories(name,software)")
@@ -66,7 +66,7 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
 }
 
 export async function getActiveCategoryNames(): Promise<string[]> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
     .select("name")
@@ -82,7 +82,7 @@ export async function getActiveCategoryNames(): Promise<string[]> {
 export type HomePlan = { n:string; p:string; d:string; f:string[] };
 
 export async function getHomePlans(): Promise<HomePlan[]> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("plans")
     .select("name,description,price_eur,features,is_active,sort_order")
@@ -102,7 +102,7 @@ export async function getHomePlans(): Promise<HomePlan[]> {
 
 export async function getStorefrontSettings(): Promise<{brand:string;tagline:string;hero:string}> {
   const fallback = { brand:"Edit Market Pro", tagline:"Discover premium creative resources for every creator.", hero:"Everything you need to make it happen." };
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.from("site_settings").select("value").eq("key","storefront").maybeSingle();
   if (error || !data?.value) return fallback;
   return { ...fallback, ...(data.value as Partial<typeof fallback>) };

@@ -20,6 +20,7 @@ type DbProduct = {
   downloads: number | null;
   rating: number | string | null;
   is_featured: boolean;
+  required_plan_code: "pro" | "pro_plus" | "elite" | null;
   categories: { name: string; software: string | null } | { name: string; software: string | null }[] | null;
 };
 
@@ -41,7 +42,8 @@ function mapProduct(row: DbProduct): Product {
     preview: row.preview_video_url || "",
     downloads: Number(row.downloads || 0),
     rating: Number(row.rating || 0),
-    featured: Boolean(row.is_featured),\n    requiredPlanCode: row.required_plan_code,
+    featured: Boolean(row.is_featured),
+    requiredPlanCode: row.required_plan_code,
   };
 }
 

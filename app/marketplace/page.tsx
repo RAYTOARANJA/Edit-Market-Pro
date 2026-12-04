@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
-import { categories, products, software } from "@/lib/catalog";
+import { createClient } from "@/lib/supabase/client";\nimport type { Product } from "@/lib/catalog";\nimport { software } from "@/lib/catalog";
 import ProductCard from "@/components/product-card";
 import { PageIntro } from "@/components/site-shell";
 
 export default function Marketplace() {
-  const [category,setCategory] = useState("All assets");
+  const [products,setProducts] = useState<Product[]>([]);\n  const [categories,setCategories] = useState<string[]>([]);\n  const [category,setCategory] = useState("All assets");
   const [app,setApp] = useState("All software");
   const [query,setQuery] = useState("");
   const [sort,setSort] = useState("featured");

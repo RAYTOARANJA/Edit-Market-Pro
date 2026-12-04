@@ -33,11 +33,11 @@ export function SiteHeader() {
     <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X/> : <Menu/>}</button>
     <nav className={open ? "main-nav nav-open" : "main-nav"}>
       <div className="nav-dropdown">
-        <Link href="/marketplace" onClick={() => setOpen(false)}>Explore catalog <ChevronDown size={13}/></Link>
+        <Link href="/explore" onClick={() => setOpen(false)}>Explore <ChevronDown size={13}/></Link>
         <div className="nav-dropdown-panel">
           <div><small>EXPLORE BY ASSET</small>{catalogLinks.slice(0,4).map(([label,category])=><Link key={label} href={"/marketplace?category="+encodeURIComponent(category)} onClick={()=>setOpen(false)}>{label}</Link>)}</div>
           <div><small>MORE TO DISCOVER</small>{catalogLinks.slice(4).map(([label,category])=><Link key={label} href={"/marketplace?category="+encodeURIComponent(category)} onClick={()=>setOpen(false)}>{label}</Link>)}</div>
-          <Link className="nav-feature" href="/marketplace" onClick={()=>setOpen(false)}><span>THE CREATIVE LIBRARY</span><b>Find everything for your next project.</b><em>Browse all assets ↗</em></Link>
+          <Link className="nav-feature" href="/explore" onClick={()=>setOpen(false)}><span>THE CREATIVE LIBRARY</span><b>Find everything for your next project.</b><em>Browse all assets ↗</em></Link>
         </div>
       </div>
       <Link href="/marketplace?sort=popular" onClick={() => setOpen(false)}>Trending</Link>
@@ -47,7 +47,7 @@ export function SiteHeader() {
     <div className="header-actions">
       <label className="locale-select"><Globe2 size={14}/><select value={language} onChange={e => changeLanguage(e.target.value)} aria-label="Language"><option value="EN">EN</option><option value="FR">FR</option><option value="DE">DE</option><option value="ES">ES</option><option value="HI">HI</option></select></label>
       <select className="currency-select" value={currency} onChange={e => changeCurrency(e.target.value as "MGA" | "EUR")} aria-label="Currency"><option value="EUR">EUR €</option><option value="MGA">MGA Ar</option></select>
-      <Link href="/marketplace" className="icon-button" aria-label="Search"><Search size={18}/></Link>
+      <Link href="/explore" className="icon-button" aria-label="Search"><Search size={18}/></Link>
       <Link href="/login" className="icon-button" aria-label="Account"><UserRound size={18}/></Link>
       <Link href="/dashboard" className="icon-button bag-icon" aria-label="Library"><ShoppingBag size={18}/></Link>
     </div>

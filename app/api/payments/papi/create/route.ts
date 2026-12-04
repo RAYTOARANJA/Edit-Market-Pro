@@ -48,7 +48,8 @@ export async function POST(request: Request) {
   if (!order || !item) return NextResponse.json({ error: "Order details could not be loaded." }, { status: 500 });
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-  const validDurationHours = 60;\n  const payload = {
+  const validDurationHours = 60;
+  const payload = {
     amount: Math.round(Number(order.total)),
     clientName: profile?.full_name || auth.user.email || "Edit Market Pro customer",
     reference: order.order_number,

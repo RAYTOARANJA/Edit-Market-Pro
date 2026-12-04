@@ -109,7 +109,7 @@ export default function LoginPage() {
     <form onSubmit={submit}>
       {mode === "register" && <>
         <div className="field"><label>Full name</label><input required autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></div>
-        <div className="field"><label>WhatsApp number</label><input type="tel" autoComplete="tel" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} placeholder="+261 ..."/></div>
+        <div className="field"><label>WhatsApp number</label><input type="tel" autoComplete="tel" required value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} placeholder="+261 ..."/></div>
       </>}
       <div className="field"><label>Email address</label><input type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></div>
       <div className="field"><label>Password</label><input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "register" ? 8 : undefined} required placeholder="Your password" value={password} onChange={e=>setPassword(e.target.value)}/></div>

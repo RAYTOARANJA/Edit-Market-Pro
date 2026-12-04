@@ -20,7 +20,16 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const candidate = params.get("next");
-    if (candidate && candidate.startsWith("/") && !candidate.startsWith("//")) setSafeNext(candidate);
+    if (candidate) {
+      try {
+        const target = new URL(candidate, window.location.origin);
+        if (target.origin === window.location.origin) {
+          setSafeNext(target.pathname + target.search + target.hash);
+        }
+      } catch {
+        // Keep the default same-origin destination.
+      }
+    }
     if (params.get("mode") === "register") setMode("register");
   }, []);
 

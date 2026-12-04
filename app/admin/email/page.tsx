@@ -56,7 +56,7 @@ export default function EmailMarketingPage() {
   }), [recipients, audience, plan, selected]);
 
   const html = useMemo(() => {
-    const content = escapeHtml(body).replace(/\{\{prenom\}\}/g, "ami(e)").replace(/\n/g, "<br>");
+    const content = escapeHtml(body).replace(/\{\{prenom\}\}/g, "{{params.prenom}}").replace(/\n/g, "<br>");
     return `<!doctype html><html><body style="margin:0;background:#f3f4f8;padding:32px 12px;font-family:Arial,sans-serif;color:#202033"><div style="max-width:620px;margin:auto;background:#fff;border-radius:18px;overflow:hidden"><div style="padding:28px 32px;background:${accent};color:#fff;font-size:20px;font-weight:700">Edit Market Pro</div><div style="padding:32px"><h1 style="font-size:24px;margin:0 0 22px;color:#171727">${escapeHtml(title || subject || "Actualités Edit Market Pro")}</h1><div style="font-size:15px;line-height:1.8">${content}</div><hr style="border:0;border-top:1px solid #eee;margin:28px 0"><p style="font-size:12px;color:#777">Vous recevez cet email car vous avez accepté les communications de Edit Market Pro. Vous pouvez modifier vos préférences depuis votre compte.</p></div></div></body></html>`;
   }, [body, title, subject, accent]);
 

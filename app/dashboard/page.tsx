@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [saved,setSaved] = useState<OwnedProduct[]>([]);
   const [ordersCount,setOrdersCount] = useState(0);
   const [notifications,setNotifications] = useState<any[]>([]);
+  const [membership,setMembership] = useState<any>(null);
   const [loading,setLoading] = useState(true);
   const [message,setMessage] = useState("");
 
@@ -24,11 +25,12 @@ export default function Dashboard() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) { setMessage("Connectez-vous pour accéder à votre espace."); setLoading(false); return; }
       setEmail(auth.user.email || "");
-      const [{ data: profile }, { data: orders }, { data: wishlist }, { data: notificationRows }] = await Promise.all([
+      const [{ data: profile }, { data: orders }, { data: wishlist }, { data: notificationRows }, { data: membershipRow }] = await Promise.all([
         supabase.from("profiles").select("full_name,whatsapp_number").eq("id",auth.user.id).maybeSingle(),
         supabase.from("orders").select("id,order_items(product_id,product_title,product_thumbnail_url,unit_price,currency)").eq("user_id",auth.user.id).eq("status","paid"),
         supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id),
-        supabase.from("notifications").select("id,title,message,status,created_at").eq("user_id",auth.user.id).eq("channel","in_app").order("created_at",{ascending:false}).limit(10)
+        supabase.from("notifications").select("id,title,message,status,created_at").eq("user_id",auth.user.id).eq("channel","in_app").order("created_at",{ascending:false}).limit(10),
+        supabase.from("membership_subscriptions").select("id,status,current_period_end,cancel_at_period_end,plans(name,code)").eq("user_id",auth.user.id).order("created_at",{ascending:false}).limit(1).maybeSingle()
       ]);
       setName(profile?.full_name || "");
       setWhatsapp(profile?.whatsapp_number || "");
@@ -38,6 +40,7 @@ export default function Dashboard() {
       setOrdersCount((orders || []).length);
       setSaved((wishlist || []).map((w:any)=>w.products).filter(Boolean));
       setNotifications(notificationRows || []);
+      setMembership(membershipRow || null);
       setLoading(false);
     };
     load().catch(()=>{setMessage("Impossible de charger votre espace. Réessayez.");setLoading(false);});
@@ -77,6 +80,8 @@ export default function Dashboard() {
         <div className="stat-card"><small>Paid orders</small><strong>{ordersCount}</strong></div>
       </div>
       {loading ? <p className="notice">Loading your account…</p> : <>
+        <div className="section-head" style={{marginTop:35}}><div><h2 style={{fontSize:22}}>Membership</h2><p>Your current Edit Market Pro plan.</p></div><Link href="/pricing" className="text-link">View plans</Link></div>
+        {membership ? <div className="stat-card"><strong>{(Array.isArray(membership.plans)?membership.plans[0]:membership.plans)?.name||"Membership"}</strong><small style={{display:"block"}}>{membership.status}{membership.current_period_end?" · Until "+new Date(membership.current_period_end).toLocaleDateString("fr-FR"):" · No expiry date"}{membership.cancel_at_period_end?" · Cancellation scheduled":""}</small>{membership.status==="active"&&<button className="btn btn-secondary" style={{marginTop:12}} onClick={async()=>{const response=await fetch("/api/subscriptions/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:membership.id})});const result=await response.json();setMessage(response.ok?(result.cancelAtPeriodEnd?"Cancellation scheduled for the end of the paid period.":"Membership cancelled."):result.error||"Unable to cancel membership.");if(response.ok)setMembership((v:any)=>({...v,status:result.cancelAtPeriodEnd?v.status:"cancelled",cancel_at_period_end:result.cancelAtPeriodEnd}));}}>Cancel membership</button>}</div> : <div className="notice">No membership yet. <Link href="/pricing" style={{textDecoration:"underline"}}>Explore the plans</Link>.</div>}
         <div id="library" className="section-head"><div><h2 style={{fontSize:22}}>My library</h2><p>Products from your verified paid orders.</p></div><Link href="/marketplace" className="text-link">Explore assets <ArrowUpRight size={14}/></Link></div>
         {owned.length ? <div className="page-grid">{owned.map(p=><article className="product-card" key={p.id}><div className="product-image-wrap">{p.thumbnail_url&&<img src={p.thumbnail_url} alt={p.title} className="product-image"/>}</div><div className="product-title">{p.title}</div><Link className="btn btn-primary" href="/downloads">Open downloads</Link></article>)}</div> : <div className="notice">Your library is empty. Products appear here after payment is verified. <Link href="/marketplace" style={{textDecoration:"underline"}}>Browse assets</Link>.</div>}
         <div id="wishlist" className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Wishlist</h2><p>Your saved products.</p></div></div>

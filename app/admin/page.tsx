@@ -52,7 +52,7 @@ export default function AdminPage() {
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),
       supabase.from("site_settings").select("key,value"),
       supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50),
-      supabase.from("membership_subscriptions").select("id,user_id,plan_id,provider,provider_subscription_id,status,current_period_start,current_period_end,cancel_at_period_end,created_at,plans(name)").order("created_at",{ascending:false}).limit(100)
+      supabase.from("subscriptions").select("id,user_id,plan_id,provider,provider_subscription_id,status,started_at,expires_at,cancel_at_period_end,created_at,plans(name)").order("created_at",{ascending:false}).limit(100)
     ]);
     if(p.data)setProducts(p.data as ProductRow[]);
     if(c.data)setCategories(c.data as Category[]);
@@ -250,7 +250,7 @@ export default function AdminPage() {
 
       <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Customer subscriptions</h2><p>Abonnements enregistrés et leur état actuel.</p></div></div>
       {subscriptions.length ? subscriptions.map((subscription:any)=><div className="stat-card" key={subscription.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>
-        <div><strong>{(Array.isArray(subscription.plans)?subscription.plans[0]:subscription.plans)?.name||subscription.plan_id||"Membership"}</strong><small style={{display:"block"}}>{subscription.user_id} · {subscription.provider} · {subscription.status||"unknown"}</small><small>{subscription.current_period_end?new Date(subscription.current_period_end).toLocaleDateString("fr-FR"):"Sans date de fin"}{subscription.cancel_at_period_end?" · Annulation prévue":""}</small></div>
+        <div><strong>{(Array.isArray(subscription.plans)?subscription.plans[0]:subscription.plans)?.name||subscription.plan_id||"Membership"}</strong><small style={{display:"block"}}>{subscription.user_id} · {subscription.provider} · {subscription.status||"unknown"}</small><small>{subscription.expires_at?new Date(subscription.expires_at).toLocaleDateString("fr-FR"):"Sans date de fin"}{subscription.cancel_at_period_end?" · Annulation prévue":""}</small></div>
         {subscription.status==="active"&&!subscription.cancel_at_period_end&&<button className="btn btn-secondary" type="button" onClick={async()=>{const response=await fetch("/api/subscriptions/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:subscription.id})});const result=await response.json();if(!response.ok){setNotice(result.error||"Impossible d'annuler l'abonnement.");return;}setSubscriptions(rows=>rows.map(x=>x.id===subscription.id?{...x,status:result.cancelAtPeriodEnd?x.status:"cancelled",cancel_at_period_end:result.cancelAtPeriodEnd}:x));setNotice(result.cancelAtPeriodEnd?"Annulation programmée à la fin de la période payée.":"Abonnement annulé.");}}>Annuler</button>}
       </div>) : <p className="muted">Aucun abonnement enregistré pour le moment.</p>}
 

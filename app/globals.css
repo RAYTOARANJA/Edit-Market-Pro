@@ -215,3 +215,98 @@ input:focus,textarea:focus,select:focus {
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* Taxonomy and immersive product experiences */
+.taxonomy-page { min-height:75vh; padding-bottom:70px; }
+.taxonomy-hero {
+  position:relative; overflow:hidden; padding:76px max(6%,calc((100% - 1440px)/2)) 54px;
+  background:radial-gradient(ellipse at 82% 10%,rgba(73,159,255,.2),transparent 36%),radial-gradient(ellipse at 14% 0%,rgba(125,108,255,.2),transparent 38%),linear-gradient(135deg,#101426,#090d18 70%);
+  border-bottom:1px solid var(--line);
+}
+.taxonomy-hero:after { content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(to bottom,#000,transparent); }
+.taxonomy-hero>* { position:relative;z-index:1; }
+.taxonomy-hero .eyebrow { display:inline-flex;align-items:center;gap:8px; }
+.taxonomy-overline { margin:36px 0 8px;color:#9d98ff;font-size:10px;letter-spacing:2.5px;font-weight:800; }
+.taxonomy-hero h1 { margin:0;font:800 clamp(42px,7vw,82px)/1.02 Manrope,sans-serif;letter-spacing:-.055em; }
+.taxonomy-hero>p:not(.taxonomy-overline) { max-width:580px;color:#b0b8ce;font-size:15px;line-height:1.8; }
+.taxonomy-count { margin-top:28px;color:#c2c9dc;font-size:10px;letter-spacing:2px; }
+.taxonomy-content { max-width:1440px;margin:0 auto;padding:56px 5.5% 0; }
+.taxonomy-heading { display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:24px; }
+.taxonomy-heading h2 { margin:8px 0 0;font:700 clamp(23px,3vw,34px) Manrope,sans-serif;letter-spacing:-1px; }
+.taxonomy-heading>span { display:flex;align-items:center;gap:8px;color:#a8b0c7;font-size:9px;letter-spacing:1.5px; }
+.taxonomy-tags { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px; }
+.taxonomy-tags a { min-height:112px;padding:19px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,rgba(29,37,62,.78),rgba(13,18,32,.92));display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:transform .25s,border-color .25s,background .25s; }
+.taxonomy-tags a:hover { transform:translateY(-4px);border-color:rgba(130,117,255,.65);background:linear-gradient(145deg,rgba(70,73,140,.28),rgba(14,22,39,.96)); }
+.taxonomy-tags small { grid-column:1/-1;color:#858eaa;font-size:9px;letter-spacing:1.4px; }
+.taxonomy-tags strong { font:700 17px Manrope,sans-serif; }
+.taxonomy-tags svg { color:#a49cff; }
+.taxonomy-back { display:inline-flex;align-items:center;gap:8px;color:#c0c8dc;font-size:12px; }
+.taxonomy-hero-compact { padding-top:42px; }
+.taxonomy-hero-compact .taxonomy-overline { margin-top:28px; }
+.taxonomy-filter-pills { display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px; }
+.taxonomy-filter-pills a { padding:9px 15px;border:1px solid var(--line);border-radius:999px;color:#b6bfd4;background:rgba(255,255,255,.025);font-size:11px; }
+.taxonomy-filter-pills a.active,.taxonomy-filter-pills a:hover { color:#fff;border-color:#8177ff;background:rgba(129,119,255,.18); }
+.taxonomy-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.taxonomy-empty { padding:56px 25px;text-align:center;border:1px solid var(--line);border-radius:20px;background:radial-gradient(ellipse at 50% 0%,rgba(117,108,255,.14),transparent 60%),#101421; }
+.taxonomy-empty h2 { margin:12px 0;font:700 26px Manrope; }
+.taxonomy-empty p { max-width:520px;margin:0 auto 22px;color:var(--muted);line-height:1.7; }
+.product-experience { position:relative;isolation:isolate;min-height:min(850px,calc(100vh - 76px));overflow:hidden;background:#080b14; }
+.product-experience-media,.product-experience-shade { position:absolute;inset:0;z-index:-2; }
+.product-experience-video { width:100%;height:100%;object-fit:cover;filter:saturate(.78) brightness(.62); }
+.product-experience-placeholder { width:100%;height:100%;background:radial-gradient(ellipse at 25% 40%,rgba(104,99,255,.35),transparent 40%),linear-gradient(130deg,#141a30,#080b14 70%); }
+.product-experience-shade { z-index:-1;background:linear-gradient(90deg,rgba(5,8,16,.78),rgba(5,8,16,.35) 55%,rgba(5,8,16,.78)),linear-gradient(0deg,#080b14 0%,transparent 35%,rgba(4,7,14,.28) 100%); }
+.product-experience-top { max-width:1500px;margin:auto;padding:25px 5.5%;display:flex;justify-content:space-between;align-items:center;gap:15px; }
+.product-back-link,.product-experience-mark { display:inline-flex;align-items:center;gap:8px;color:#e0e5f5;font-size:11px; }
+.product-experience-mark { color:#c3c9dc;font-size:9px;letter-spacing:1.6px; }
+.product-experience-content { max-width:1500px;min-height:640px;margin:auto;padding:50px 5.5% 100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,430px);align-items:end;gap:55px; }
+.product-experience-name { max-width:720px;padding-bottom:22px; }
+.product-experience-name h1 { margin:14px 0;font:800 clamp(38px,6vw,76px)/1.02 Manrope,sans-serif;letter-spacing:-.055em;text-shadow:0 5px 35px rgba(0,0,0,.3); }
+.product-experience-rating { display:flex;align-items:center;gap:8px;color:#f6d58a;font-size:12px; }
+.product-experience-rating span { color:#c0c7d9; }
+.product-glass-panel { padding:27px;border:1px solid rgba(208,216,255,.22);border-radius:22px;background:rgba(13,18,32,.76);backdrop-filter:blur(24px);box-shadow:0 25px 80px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08); }
+.product-glass-panel h2 { margin:10px 0;font:700 22px Manrope;letter-spacing:-.6px; }
+.product-glass-panel>p { margin:0;color:#b6bfd3;font-size:13px;line-height:1.75; }
+.product-panel-specs { display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:23px 0;padding:17px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line); }
+.product-panel-specs div { display:grid;gap:5px; }
+.product-panel-specs small { color:#858fa9;font-size:9px;letter-spacing:1.3px; }
+.product-panel-specs strong { color:#edf0fb;font-size:11px; }
+.product-panel-price { margin-bottom:8px; }
+.product-glass-panel .btn,.product-glass-panel button { width:100%;justify-content:center; }
+.product-panel-trust { display:flex;align-items:center;gap:7px;margin-top:14px;color:#aab4cb;font-size:10px; }
+.product-panel-trust svg { color:#8fdbbc; }
+.product-experience-bottom { position:absolute;left:5.5%;right:5.5%;bottom:22px;display:flex;justify-content:space-between;gap:12px;padding-top:13px;border-top:1px solid rgba(255,255,255,.18);color:#aeb7cc;font-size:9px;letter-spacing:1.5px; }
+.product-experience-bottom span:last-child { display:flex;align-items:center;gap:7px; }
+.product-details-strip { max-width:1500px;margin:auto;padding:42px 5.5%;display:flex;justify-content:space-between;align-items:center;gap:25px;border-bottom:1px solid var(--line); }
+.product-details-strip h2 { margin:8px 0 0;font:700 clamp(20px,2.8vw,30px) Manrope; }
+.product-detail-benefits { display:flex;gap:16px;flex-wrap:wrap; }
+.product-detail-benefits span { display:flex;align-items:center;gap:7px;color:#c0c9dc;font-size:11px; }
+.product-detail-benefits svg { color:#8fdbbc; }
+@media(max-width:900px) {
+  .taxonomy-tags { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .taxonomy-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .product-experience-content { grid-template-columns:1fr;align-items:start;gap:26px;padding-top:40px; }
+  .product-experience-name { padding-bottom:0; }
+  .product-experience { min-height:0;padding-bottom:70px; }
+  .product-glass-panel { max-width:600px; }
+  .product-experience-bottom { bottom:20px; }
+  .product-details-strip { align-items:flex-start;flex-direction:column; }
+}
+@media(max-width:560px) {
+  .taxonomy-hero { padding:54px 6% 38px; }
+  .taxonomy-hero h1 { font-size:43px; }
+  .taxonomy-content { padding:40px 5% 0; }
+  .taxonomy-tags { grid-template-columns:1fr 1fr;gap:8px; }
+  .taxonomy-tags a { min-height:94px;padding:13px;border-radius:12px; }
+  .taxonomy-tags strong { font-size:13px; }
+  .taxonomy-heading { align-items:flex-start;flex-direction:column; }
+  .taxonomy-product-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+  .product-experience-top { padding:18px 5%; }
+  .product-experience-mark { display:none; }
+  .product-experience-content { padding:35px 5% 95px; }
+  .product-experience-name h1 { font-size:42px; }
+  .product-glass-panel { padding:20px;border-radius:17px; }
+  .product-experience-bottom { left:5%;right:5%;font-size:7px;letter-spacing:.7px; }
+  .product-details-strip { padding:32px 5%; }
+  .product-detail-benefits { gap:10px; }
+}

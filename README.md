@@ -1,60 +1,39 @@
 # Edit Market Pro
 
-Premium digital creative-asset marketplace built with Next.js App Router.
+Premium digital creative-asset marketplace built with Next.js App Router and Supabase.
 
-## Current project
+## Current system
 
-The repository contains the first storefront prototype and the initial secure Supabase system foundation.
-
-### Storefront prototype
-- Responsive marketplace, category navigation and product detail pages
-- Search, category/software filters and sorting
-- Product catalog preview and separate MGA/EUR display prices
-- Initial customer dashboard and admin workspace UI
-
-### System foundation added
-- Supabase browser/server clients
-- Supabase Auth email/password and OAuth sign-in wiring
-- Auth callback route
-- Middleware protection for customer dashboard and single-admin routes
-- Supabase migration for profiles, categories, products, private download targets, orders, memberships, wishlist, notifications and site settings
-- Row Level Security policies and single-admin allowlist
-- Purchase-verified download endpoint with short-lived private-storage links
-- Setup instructions in `docs/SYSTEM_SETUP.md`
-
-## Local development
-
-1. Install dependencies:
-
-```bash
-npm install
-```
-
-2. Copy `.env.example` to `.env.local` and add the Supabase project URL and anon key.
-
-3. Run the Supabase migration from the SQL Editor:
-
-all SQL files in `supabase/migrations/`, in numeric order
-
-4. Start the development server:
-
-```bash
-npm run dev
-```
+- Supabase-backed published product catalog, categories and membership pricing.
+- Supabase Auth email/password registration, sign-in, password reset and OAuth callback.
+- Customer dashboard with verified purchases, wishlist and profile contact details.
+- Single administrator gate, database role check and admin product/plan/site-setting management.
+- Private product download targets and short-lived signed storage links.
+- Pending order creation with server-side price lookup.
+- EUR and MGA pricing fields.
 
 ## Deployment
 
-Import this repository into Vercel. Add the same Supabase public environment variables in Vercel before deploying. See `docs/SYSTEM_SETUP.md` for administrator and OAuth callback configuration.
+1. Import this repository into Vercel.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` to the project URL.
+3. Set `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the Supabase publishable key.
+4. Set `ADMIN_EMAIL` to `editmarketpronew@gmail.com`.
+5. Deploy using the `main` branch.
 
-## Important phase boundaries
+Never commit secret keys. The publishable key is safe for browser use because RLS policies protect the database.
 
-- The payment providers and payment webhooks are not connected yet.
-- The download endpoint only releases products attached to orders whose status has been verified as `paid`. No browser-only action can mark an order paid.
-- The membership plans are seeded, but their final access-versus-discount rule still needs confirmation.
-- The existing dashboard and admin screens still need their full database CRUD wiring.
-- Email/password registration and sign-in are connected to Supabase; profile editing and the full order/receipt workflow remain to be completed.
-- The final visual design refinement is a separate phase.
+## Supabase
 
-Do not treat this prototype as a completed production marketplace until the remaining workflows have been implemented and tested.
+The current project database has already been provisioned and verified. It contains the marketplace tables, RLS policies, product-download RPCs, order-creation RPC, private storage bucket, category records and membership plan records.
 
-Administrator email: `editmarketpronew@gmail.com`
+Do not rerun the older migration files against the already provisioned project: they describe an earlier schema version. The current live schema is the source of truth until the migration history is consolidated into a clean, reproducible migration set.
+
+## Remaining integrations
+
+- Stripe and PAPI checkout sessions and verified payment webhooks require merchant credentials and provider-specific API configuration.
+- Email and WhatsApp message delivery require sender/provider credentials.
+- PDF receipts and complete order-management reporting remain to be finished.
+- Storage uploads and additional admin content-management tools remain to be completed.
+- Final visual redesign is intentionally postponed until all functional work is finished.
+
+A pending order is not a paid order. Downloads remain locked until a trusted server-side payment confirmation marks the order as paid.

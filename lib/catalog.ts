@@ -2,7 +2,7 @@ export type Product = {
   id: string; slug: string; title: string; category: string; software: string;
   description: string; priceMGA: number; priceEUR: number; oldPriceEUR?: number;
   badge?: string; format: string; version: string; image: string; preview: string;
-  downloads: number; rating: number; featured?: boolean;
+  downloads: number; rating: number; featured?: boolean; requiredPlanCode?: "pro" | "pro_plus" | "elite" | null;
 };
 
 export const categories = [

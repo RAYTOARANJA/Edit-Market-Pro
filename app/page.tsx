@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Sparkles, Play, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Sparkles, Play, ChevronRight, Search } from "lucide-react";
 import { categories, products } from "@/lib/catalog";
 import ProductCard from "@/components/product-card";
 

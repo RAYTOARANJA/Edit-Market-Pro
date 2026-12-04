@@ -1,0 +1,1 @@
+drop policy if exists membership_attempts_read_own on public.membership_payment_attempts;

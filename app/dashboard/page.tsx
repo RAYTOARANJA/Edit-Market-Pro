@@ -30,7 +30,7 @@ export default function Dashboard() {
         supabase.from("orders").select("id,order_items(product_id,product_title,product_thumbnail_url,unit_price,currency)").eq("user_id",auth.user.id).eq("status","paid"),
         supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id),
         supabase.from("notifications").select("id,title,message,status,created_at").eq("user_id",auth.user.id).eq("channel","in_app").order("created_at",{ascending:false}).limit(10),
-        supabase.from("subscriptions").select("id,status,expires_at,cancel_at_period_end,plans(name,code)").eq("user_id",auth.user.id).order("created_at",{ascending:false}).limit(1).maybeSingle()
+        supabase.from("subscriptions").select("id,status,expires_at,cancel_at_period_end,plans(name,code)").eq("user_id",auth.user.id).eq("status","active").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle()
       ]);
       setName(profile?.full_name || "");
       setWhatsapp(profile?.whatsapp_number || "");

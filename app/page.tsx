@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Sparkles, Play, ChevronRight, Search } from "lucide-react";
 import { getActiveCategoryNames, getPublishedProducts, getHomePlans, getStorefrontSettings } from "@/lib/catalog-db";
 import ProductCard from "@/components/product-card";
+import MediaPlayer from "@/components/media-player";
 
 const collections = [
   {title:"Make every frame count",tag:"VIDEO TEMPLATES",image:"https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1100&q=85",category:"After Effects"},
@@ -15,7 +16,8 @@ export default async function Home() {
   const [categories, products, plans, settings] = await Promise.all([getActiveCategoryNames(), getPublishedProducts(), getHomePlans(), getStorefrontSettings()]);
   return <>
     <section className="hero hero-artlist">
-      <div className="hero-backdrop" aria-hidden="true"><span/><span/><span/></div>
+      {settings.heroVideoUrl && <MediaPlayer url={settings.heroVideoUrl} title="Accueil — vidéo d'arrière-plan" className="hero-background-media" controls={false} autoPlay muted loop />}
+      <div className="hero-backdrop" aria-hidden="true" style={settings.heroImageUrl?{backgroundImage:"linear-gradient(90deg,rgba(9,9,13,.86),rgba(9,9,13,.35)),url("+settings.heroImageUrl+")",backgroundSize:"cover",backgroundPosition:"center"}:undefined}><span/><span/><span/></div>
       <div className="hero-content">
         <span className="eyebrow"><i className="eyebrow-dot"/> YOUR CREATIVE TOOLKIT STARTS HERE</span>
         <h1>{settings.hero}</h1>
@@ -31,16 +33,17 @@ export default async function Home() {
       </div>
       <div className="hero-side-note"><span>01 / 04</span><span>TOOLS FOR YOUR NEXT BIG IDEA</span></div>
     </section>
-    <div className="software-strip"><span>MADE FOR YOUR WORKFLOW</span><b>AFTER EFFECTS</b><b>PREMIERE PRO</b><b>DAVINCI RESOLVE</b><b>FINAL CUT PRO</b><b>PHOTOSHOP</b><b>CINEMA 4D</b></div>
+    <div className="software-strip"><span>MADE FOR YOUR WORKFLOW</span>{["After Effects","Premiere Pro","DaVinci Resolve","Final Cut Pro","Photoshop","Cinema 4D"].map(name=><b className="software-logo-item" key={name}>{settings.softwareLogos?.[name]?<img src={settings.softwareLogos[name]} alt={name}/>:name.toUpperCase()}</b>)}</div>
 
-    <section className="section section-discover">
+    <section className="section section-discover" style={settings.categoryBannerUrl?{backgroundImage:"linear-gradient(180deg,rgba(9,9,13,.78),rgba(9,9,13,.95)),url("+settings.categoryBannerUrl+")",backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
       <div className="section-head"><div><span className="eyebrow">EXPLORE THE CATALOG</span><h2>Find the right asset for every idea.</h2><p>Creative resources, organized around the way you work.</p></div><Link href="/marketplace" className="text-link">View all categories <ArrowRight size={15}/></Link></div>
+      {settings.categoryVideoUrl && <div className="site-media-preview"><MediaPlayer url={settings.categoryVideoUrl} title="Category preview" /></div>}
       <div className="category-grid category-grid-artlist">{categories.slice(0,12).map((c,i)=><Link className="category-tile" href={"/marketplace?category="+encodeURIComponent(c)} key={c}><small>{String(i+1).padStart(2,"0")} / CREATIVE CATEGORY</small><strong>{c}<ArrowUpRight size={14}/></strong></Link>)}</div>
     </section>
 
     <section className="section section-collections">
       <div className="section-head"><div><span className="eyebrow">A LITTLE INSPIRATION</span><h2>Made for the way you create.</h2><p>Start with a collection and find the pieces that bring your vision together.</p></div></div>
-      <div className="collection-grid">{collections.map((c,i)=><Link href={"/marketplace?category="+encodeURIComponent(c.category)} className={"collection-card collection-card-"+i} key={c.title}><img src={c.image} alt=""/><span className="collection-shade"/><span className="collection-copy"><small>{c.tag}</small><b>{c.title}</b><em>Explore collection <ArrowUpRight size={14}/></em></span></Link>)}</div>
+      <div className="collection-grid">{collections.map((c,i)=><Link href={"/marketplace?category="+encodeURIComponent(c.category)} className={"collection-card collection-card-"+i} key={c.title}><img src={[settings.collection1ImageUrl,settings.collection2ImageUrl,settings.collection3ImageUrl][i]||c.image} alt=""/><span className="collection-shade"/><span className="collection-copy"><small>{c.tag}</small><b>{c.title}</b><em>Explore collection <ArrowUpRight size={14}/></em></span></Link>)}</div>
     </section>
 
     <section className="section section-products"><div className="section-head"><div><span className="eyebrow">THE COMMUNITY'S PICKS</span><h2>Trending with creators.</h2><p>Discover popular resources to move your next project forward.</p></div><Link href="/marketplace" className="text-link">Explore all assets <ArrowRight size={15}/></Link></div><div className="product-grid">{products.filter(p=>p.featured).slice(0,4).map(p=><ProductCard key={p.id} product={p}/>)}</div></section>

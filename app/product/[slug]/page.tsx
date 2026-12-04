@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ShieldCheck, Star, Check } from "lucide-react";
-import { getPublishedProductBySlug } from "@/lib/catalog-db";
+import { getPublishedProducts } from "@/lib/catalog-db";
 import AddToLibrary from "@/components/product-actions";
 import ProductPrice from "@/components/product-price";
 import ProductCard from "@/components/product-card";

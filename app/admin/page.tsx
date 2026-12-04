@@ -36,7 +36,7 @@ export default function AdminPage() {
   const [settings,setSettings]=useState<any>({
     brand:"Edit Market Pro",tagline:"Premium creative resources for every creator.",hero:"Make your next great thing.",
     heroVideoUrl:"",heroImageUrl:"",marketplaceBannerUrl:"",categoryBannerUrl:"",categoryVideoUrl:"",
-    collection1ImageUrl:"",collection2ImageUrl:"",collection3ImageUrl:"",softwareLogos:{},customFonts:[],headingFont:"",bodyFont:""
+    collection1ImageUrl:"",collection2ImageUrl:"",collection3ImageUrl:"",collection1VideoUrl:"",collection2VideoUrl:"",collection3VideoUrl:"",categoryMedia:{},softwareLogos:{},customFonts:[],headingFont:"",bodyFont:""
   });
 
   const load=async()=>{
@@ -180,6 +180,10 @@ export default function AdminPage() {
       if(target==="product-thumbnail")setField("thumbnail_url",data.publicUrl);
       else if(target==="product-video")setField("preview_video_url",data.publicUrl);
       else if(target.startsWith("logo:"))setSettings((v:any)=>({...v,softwareLogos:{...(v.softwareLogos||{}),[target.slice(5)]:data.publicUrl}}));
+      else if(target.startsWith("category-image:")||target.startsWith("category-video:")){
+        const [kind,slug]=target.split(":");
+        setSettings((v:any)=>({...v,categoryMedia:{...(v.categoryMedia||{}),[slug]:{...(v.categoryMedia?.[slug]||{}),[kind==="category-image"?"imageUrl":"videoUrl"]:data.publicUrl}}}));
+      }
       else if(target==="font"){
         const fontName=file.name.replace(/\.(ttf|otf|woff2?)$/i,"").replace(/[-_]+/g," ").trim();
         setSettings((v:any)=>({...v,customFonts:[...(v.customFonts||[]),{name:fontName,url:data.publicUrl,format:extension}]}));
@@ -280,6 +284,9 @@ export default function AdminPage() {
         <div className="field"><label>Image collection 1 (URL)</label><input type="url" value={settings.collection1ImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,collection1ImageUrl:e.target.value}))}/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"collection1ImageUrl")}/></div>
         <div className="field"><label>Image collection 2 (URL)</label><input type="url" value={settings.collection2ImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,collection2ImageUrl:e.target.value}))}/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"collection2ImageUrl")}/></div>
         <div className="field"><label>Image collection 3 (URL)</label><input type="url" value={settings.collection3ImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,collection3ImageUrl:e.target.value}))}/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"collection3ImageUrl")}/></div>
+        {["collection1VideoUrl","collection2VideoUrl","collection3VideoUrl"].map((key,index)=><div className="field" key={key}><label>Vidéo collection {index+1} (URL)</label><input type="url" value={settings[key]||""} onChange={e=>setSettings((v:any)=>({...v,[key]:e.target.value}))} placeholder="YouTube, Vimeo ou MP4/WEBM"/><input type="file" accept="video/mp4,video/webm" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],key)}/></div>)}
+        <div className="field full"><strong>Médias par catégorie</strong><small>Chaque catégorie peut avoir sa propre bannière et sa vidéo. Les liens externes sont recommandés pour les vidéos longues.</small></div>
+        {categories.map(category=><div className="field full" key={category.id}><strong>{category.name}</strong><label>Image / bannière URL</label><input type="url" value={settings.categoryMedia?.[category.slug]?.imageUrl||""} onChange={e=>setSettings((v:any)=>({...v,categoryMedia:{...(v.categoryMedia||{}),[category.slug]:{...(v.categoryMedia?.[category.slug]||{}),imageUrl:e.target.value}}}))} placeholder="https://…"/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"category-image:"+category.slug)}/><label>Vidéo de présentation URL</label><input type="url" value={settings.categoryMedia?.[category.slug]?.videoUrl||""} onChange={e=>setSettings((v:any)=>({...v,categoryMedia:{...(v.categoryMedia||{}),[category.slug]:{...(v.categoryMedia?.[category.slug]||{}),videoUrl:e.target.value}}}))} placeholder="YouTube, Vimeo ou MP4/WEBM"/><input type="file" accept="video/mp4,video/webm" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"category-video:"+category.slug)}/></div>)}
         <div className="field full"><strong>Logos des logiciels</strong><small>Pour chaque logiciel, colle une URL d'image ou importe un petit logo.</small></div>
         {["After Effects","Premiere Pro","DaVinci Resolve","Final Cut Pro","Photoshop","Cinema 4D"].map(name=><div className="field" key={name}><label>{name} — logo URL</label><input type="url" value={settings.softwareLogos?.[name]||""} onChange={e=>setSettings((v:any)=>({...v,softwareLogos:{...(v.softwareLogos||{}),[name]:e.target.value}}))} placeholder="https://…"/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"logo:"+name)}/></div>)}
         <div className="field full"><strong>Polices personnalisées</strong><small>Importe TTF, OTF, WOFF ou WOFF2 (5 Mo maximum par police).</small><input type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"font")}/></div>

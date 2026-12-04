@@ -51,8 +51,8 @@ export default async function Home() {
     <section className="creator-banner"><div><span className="eyebrow">YOUR NEXT PROJECT STARTS HERE</span><h2>Less searching.<br/><span className="gradient-text">More creating.</span></h2><p>One carefully organized destination for the creative assets that help turn good ideas into great work.</p><Link href="/marketplace" className="btn btn-primary">Browse the catalog <ArrowRight size={15}/></Link></div><div className="creator-orbit"><div className="orbit-ring"/><div className="orbit-core"><Play size={28} fill="currentColor"/></div><span className="orbit-label">CREATE WITHOUT LIMITS</span></div></section>
 
     <section className="section membership-section" id="membership"><div className="section-head"><div><span className="eyebrow">MEMBERSHIP</span><h2>Make room for more ideas.</h2><p>Choose the access that fits your creative journey.</p></div></div>
-      <div className="pricing-grid">{plans.map((x,i)=><div className={"price-card "+(i===2?"featured":"")} key={x.n}><span className="eyebrow">{i===2?"CREATOR FAVORITE":"CREATOR PLAN"}</span><h3>{x.n}</h3><div className="amount">{x.p}</div><p>{x.d}</p><ul>{x.f.map(a=><li key={a}><Check size={13}/>{a}</li>)}</ul><Link href="/login" className={"btn "+(i===2?"btn-primary":"btn-secondary")}>Get started <ArrowRight size={14}/></Link></div>)}</div>
-      <p className="pricing-note">Prices shown are plan references. Membership billing and payment activation will be configured separately.</p>
+      <div className="pricing-grid">{plans.map((x,i)=><div className={"price-card "+(i===2?"featured":"")} key={x.n}><span className="eyebrow">{i===2?"CREATOR FAVORITE":"CREATOR PLAN"}</span><h3>{x.n}</h3><div className="amount">{x.p}</div><p>{x.d}</p><ul>{x.f.map(a=><li key={a}><Check size={13}/>{a}</li>)}</ul><Link href="/pricing" className={"btn "+(i===2?"btn-primary":"btn-secondary")}>Choose plan <ArrowRight size={14}/></Link></div>)}</div>
+      <p className="pricing-note">Membership checkout is available in EUR via Stripe and in MGA via PAPI.</p>
     </section>
   </>;
 }

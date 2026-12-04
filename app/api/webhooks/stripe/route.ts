@@ -23,20 +23,14 @@ function verifyStripeSignature(rawBody: string, signatureHeader: string, secret:
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ error: "Stripe webhook is not configured." }, { status: 503 });
-  }
+  if (!secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: "Stripe webhook is not configured." }, { status: 503 });
 
   const rawBody = await request.text();
   const signature = request.headers.get("stripe-signature") || "";
-  if (!verifyStripeSignature(rawBody, signature, secret)) {
-    return NextResponse.json({ error: "Invalid Stripe signature." }, { status: 400 });
-  }
+  if (!verifyStripeSignature(rawBody, signature, secret)) return NextResponse.json({ error: "Invalid Stripe signature." }, { status: 400 });
 
   let event: any;
-  try { event = JSON.parse(rawBody); } catch {
-    return NextResponse.json({ error: "Invalid event payload." }, { status: 400 });
-  }
+  try { event = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Invalid event payload." }, { status: 400 }); }
 
   const session = event?.data?.object;
   const supportedPaidEvent = event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded";
@@ -57,30 +51,20 @@ export async function POST(request: Request) {
       .eq("order_id", orderId)
       .eq("provider", "stripe")
       .maybeSingle();
-    if (paymentLookupError || !payment || payment.provider_reference !== sessionId) {
-      return NextResponse.json({ error: "Payment session does not match this order." }, { status: 400 });
-    }
-    if (payment.currency !== "EUR" || session.currency !== "eur" ||
-        Number(session.amount_total) !== Math.round(Number(payment.amount) * 100) ||
-        session.mode !== "payment" || session.metadata?.order_id !== orderId) {
+    if (paymentLookupError || !payment || payment.provider_reference !== sessionId) return NextResponse.json({ error: "Payment session does not match this order." }, { status: 400 });
+    if (payment.currency !== "EUR" || session.currency !== "eur" || Number(session.amount_total) !== Math.round(Number(payment.amount) * 100) || session.mode !== "payment" || session.metadata?.order_id !== orderId) {
       return NextResponse.json({ error: "Stripe amount, currency or order metadata mismatch." }, { status: 400 });
     }
 
+    if (!paid && (payment.status === "succeeded")) return NextResponse.json({ received: true, duplicate: true, protectedPaidOrder: true });
     if (payment.status === "succeeded" && paid) return NextResponse.json({ received: true, duplicate: true });
 
     const now = new Date().toISOString();
-    const { error: paymentUpdateError } = await admin.from("payments").update({
-      status: paid ? "succeeded" : "failed",
-      paid_at: paid ? now : null,
-    }).eq("id", payment.id);
+    const { error: paymentUpdateError } = await admin.from("payments").update({ status: paid ? "succeeded" : "failed", paid_at: paid ? now : null }).eq("id", payment.id);
     if (paymentUpdateError) throw paymentUpdateError;
 
-    const { error: orderUpdateError } = await admin.from("orders").update({
-      status: paid ? "paid" : "failed",
-      paid_at: paid ? now : null,
-    }).eq("id", orderId);
+    const { error: orderUpdateError } = await admin.from("orders").update({ status: paid ? "paid" : "failed", paid_at: paid ? now : null }).eq("id", orderId);
     if (orderUpdateError) throw orderUpdateError;
-
     return NextResponse.json({ received: true });
   } catch (error) {
     console.error("Stripe webhook processing failed:", error);

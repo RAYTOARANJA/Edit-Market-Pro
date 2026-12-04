@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
   let providerResponse: any;
   try {
-    const response = await fetch("https://app.papi.mg/dashboard/api/payment-links", {
+    const response = await fetch("https://app.papi.mg/engine/api/payment-links", {
       method: "POST",
       headers: { "Content-Type": "application/json", Token: apiKey },
       body: JSON.stringify(payload),
@@ -71,7 +71,8 @@ export async function POST(request: Request) {
     });
     providerResponse = await response.json();
     if (!response.ok) {
-      return NextResponse.json({ error: providerResponse?.message || providerResponse?.error || "PAPI rejected the payment request." }, { status: 502 });
+      const providerError = providerResponse?.error?.message || providerResponse?.message || providerResponse?.error;
+      return NextResponse.json({ error: providerError || "PAPI rejected the payment request." }, { status: 502 });
     }
   } catch {
     return NextResponse.json({ error: "Could not contact PAPI. Your order remains pending." }, { status: 502 });
@@ -83,11 +84,12 @@ export async function POST(request: Request) {
   if (typeof paymentLink !== "string" || typeof notificationToken !== "string") {
     return NextResponse.json({ error: "PAPI returned an incomplete payment response." }, { status: 502 });
   }
+
   let paymentUrl: URL;
   try { paymentUrl = new URL(paymentLink); } catch {
     return NextResponse.json({ error: "PAPI returned an invalid payment URL." }, { status: 502 });
   }
-  if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "pay.papi.mg") {
+  if (paymentUrl.protocol !== "https:" || paymentUrl.hostname !== "payment-form.papi.mg") {
     return NextResponse.json({ error: "PAPI returned an untrusted payment URL." }, { status: 502 });
   }
 

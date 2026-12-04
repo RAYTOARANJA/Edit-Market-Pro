@@ -35,8 +35,9 @@ function makePdf(lines: string[]) {
   return Buffer.from(pdf, "binary");
 }
 
-export async function GET(_request: Request, { params }: { params: { orderId: string } }) {
-  const userClient = createUserClient();
+export async function GET(_request: Request, { params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params;
+  const userClient = await createUserClient();
   const { data: auth } = await userClient.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
@@ -47,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: { orderId: st
   const admin = createAdminClient();
   const { data: order, error } = await admin.from("orders")
     .select("id,order_number,status,currency,subtotal,total,customer_email,created_at,paid_at,user_id")
-    .eq("id", params.orderId)
+    .eq("id", orderId)
     .maybeSingle();
   if (error || !order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
 

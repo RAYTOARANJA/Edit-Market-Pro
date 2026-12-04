@@ -35,6 +35,7 @@ export async function POST(request: Request) {
   const amount = currency === "MGA" ? Number(plan.price_mga) : Number(plan.price_eur);
   if (!Number.isFinite(amount) || amount < 0) return NextResponse.json({ error: "Invalid plan price." }, { status: 400 });
   if (amount === 0 && plan.code !== "free") return NextResponse.json({ error: "This plan has no configured price." }, { status: 400 });
+  if (currency === "MGA" && amount > 0 && amount < 300) return NextResponse.json({ error: "PAPI requires a minimum membership payment of 300 MGA." }, { status: 400 });
   const admin = createAdminClient();
   const now = new Date();
   const interval = String(plan.billing_interval || "monthly");

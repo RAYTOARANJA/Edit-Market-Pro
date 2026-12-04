@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A product slug is required." }, { status: 400 });
   }
 
-  const userClient = createUserClient();
+  const userClient = await createUserClient();
   const { data: auth, error: authError } = await userClient.auth.getUser();
   if (authError || !auth.user) return NextResponse.json({ error: "Sign in before checkout." }, { status: 401 });
 

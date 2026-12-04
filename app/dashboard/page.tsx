@@ -25,12 +25,12 @@ export default function Dashboard() {
       setEmail(auth.user.email || "");
       const [{ data: profile }, { data: orders }, { data: wishlist }] = await Promise.all([
         supabase.from("profiles").select("full_name,whatsapp_number").eq("id",auth.user.id).maybeSingle(),
-        supabase.from("orders").select("id,order_items(product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga))").eq("user_id",auth.user.id).eq("status","paid"),
+        supabase.from("orders").select("id,order_items(product_id,product_title,product_thumbnail_url,unit_price,currency)").eq("user_id",auth.user.id).eq("status","paid"),
         supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id)
       ]);
       setName(profile?.full_name || "");
       setWhatsapp(profile?.whatsapp_number || "");
-      const purchases = (orders || []).flatMap((o:any) => (o.order_items || []).map((i:any) => i.products).filter(Boolean));
+      const purchases = (orders || []).flatMap((o:any) => (o.order_items || []).map((i:any) => ({ id:i.product_id || i.product_title, slug:"", title:i.product_title, thumbnail_url:i.product_thumbnail_url, price_eur:i.currency==="EUR"?Number(i.unit_price):0, price_mga:i.currency==="MGA"?Number(i.unit_price):0 })));
       const unique = Array.from(new Map(purchases.map((p:any)=>[p.id,p])).values()) as OwnedProduct[];
       setOwned(unique);
       setOrdersCount((orders || []).length);

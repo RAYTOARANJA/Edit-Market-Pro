@@ -16,7 +16,7 @@ export default async function ProductPage({params}:{params:{slug:string}}) {
     <div className="product-detail product-detail-artlist">
       <div className="product-visual-column">
         <Link href="/marketplace" className="text-link"><ArrowLeft size={14}/> Back to catalog</Link>
-        <div className="product-preview-frame"><img src={product.image} alt={product.title} className="detail-image"/><span className="preview-caption">PRODUCT PREVIEW</span></div>
+        <div className="product-preview-frame">{product.preview ? <video src={product.preview} controls playsInline preload="metadata" className="detail-image"/> : product.image ? <img src={product.image} alt={product.title} className="detail-image"/> : <div className="detail-image"/>}<span className="preview-caption">PRODUCT PREVIEW</span></div>
         <div className="detail-specs detail-specs-visual"><div className="spec"><small>SOFTWARE</small><b>{product.software}</b></div><div className="spec"><small>FILE FORMAT</small><b>{product.format}</b></div></div>
       </div>
       <div className="detail-copy detail-copy-artlist">

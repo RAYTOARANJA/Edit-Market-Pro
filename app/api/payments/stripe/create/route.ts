@@ -22,6 +22,11 @@ export async function POST(request: Request) {
   const { data: auth, error: authError } = await userClient.auth.getUser();
   if (authError || !auth.user) return NextResponse.json({ error: "Sign in before checkout." }, { status: 401 });
 
+  const { data: product } = await userClient.from("products").select("price_eur")
+    .eq("slug", body.slug).eq("status", "published").maybeSingle();
+  if (!product) return NextResponse.json({ error: "Product not found." }, { status: 404 });
+  if (Number(product.price_eur) < 0.5) return NextResponse.json({ error: "Stripe requires a minimum EUR payment of 0.50." }, { status: 400 });
+
   const { data: orderId, error: orderError } = await userClient.rpc("create_pending_order", {
     p_product_slug: body.slug,
     p_currency: "EUR",

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil, RefreshCw } from "lucide-react";
+import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil, RefreshCw, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Category = { id:string; name:string; slug:string; is_active:boolean };
@@ -165,7 +165,7 @@ export default function AdminPage() {
   if(!authorized)return <div className="dashboard-wrap"><div className="notice">Accès administrateur non confirmé. Connecte-toi avec le compte administrateur vérifié <strong>editmarketpronew@gmail.com</strong>.</div></div>;
 
   return <div className="dashboard-wrap"><div className="dashboard-grid">
-    <aside className="dashboard-nav"><Link className="active" href="/admin"><LayoutDashboard size={15}/> Overview</Link><a href="#products"><Package size={15}/> Products</a><a href="#appearance"><Palette size={15}/> Appearance</a><a href="#plans"><Settings size={15}/> Plans</a></aside>
+    <aside className="dashboard-nav"><Link className="active" href="/admin"><LayoutDashboard size={15}/> Overview</Link><Link href="/admin/email"><Mail size={15}/> Email Marketing</Link><a href="#products"><Package size={15}/> Products</a><a href="#appearance"><Palette size={15}/> Appearance</a><a href="#plans"><Settings size={15}/> Plans</a></aside>
     <section className="dashboard-main">
       <span className="eyebrow">CONTROL CENTER</span><h1>Admin workspace.</h1><p className="muted">Gestion réelle des produits, tarifs et paramètres enregistrés dans Supabase.</p>
       <div className="stat-grid"><div className="stat-card"><small>Products</small><strong>{products.length}</strong></div><div className="stat-card"><small>Categories</small><strong>{categories.length}</strong></div><div className="stat-card"><small>Membership plans</small><strong>{plans.length}</strong></div></div>

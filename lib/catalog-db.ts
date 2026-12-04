@@ -25,8 +25,6 @@ type DbProduct = {
 
 function mapProduct(row: DbProduct): Product {
   const categoryRow = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-  const priceMGA = Number(row.price_mga || 0);
-  const priceEUR = Number(row.price_eur || 0);
   return {
     id: row.id,
     slug: row.slug,
@@ -34,8 +32,8 @@ function mapProduct(row: DbProduct): Product {
     category: categoryRow?.name || "Uncategorized",
     software: row.software || categoryRow?.software || "Universal",
     description: row.description || "",
-    priceMGA,
-    priceEUR,
+    priceMGA: Number(row.price_mga || 0),
+    priceEUR: Number(row.price_eur || 0),
     oldPriceEUR: row.old_price_eur == null ? undefined : Number(row.old_price_eur),
     format: (row.formats || []).join(" · ") || "Digital file",
     version: (row.compatibility || []).join(", ") || "See product details",
@@ -68,19 +66,25 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
   return products.find((product) => product.slug === slug) || null;
 }
 
-export async function getActiveCategoryNames(): Promise<string[]> {
+export type ActiveCategory = { name: string; slug: string };
+
+export async function getActiveCategories(): Promise<ActiveCategory[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
-    .select("name")
+    .select("name,slug")
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
   if (error) {
     console.error("Unable to load marketplace categories:", error.message);
     return [];
   }
-  return (data || []).map((row) => row.name);
+  return (data || []).map((row) => ({ name: row.name, slug: row.slug }));
+}
+
+export async function getActiveCategoryNames(): Promise<string[]> {
+  return (await getActiveCategories()).map((category) => category.name);
 }
 
 export type HomePlan = { n:string; p:string; d:string; f:string[] };

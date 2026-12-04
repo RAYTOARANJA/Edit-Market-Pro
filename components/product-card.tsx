@@ -9,25 +9,50 @@ import { createClient } from "@/lib/supabase/client";
 export default function ProductCard({ product }: { product: Product }) {
   const [currency, setCurrency] = useState<"MGA" | "EUR">("EUR");
   const [saved, setSaved] = useState(false);
+
   useEffect(() => {
     const syncCurrency = () => {
-      const c = localStorage.getItem("emp-currency");
-      if (c === "MGA" || c === "EUR") setCurrency(c);
+      const value = localStorage.getItem("emp-currency");
+      if (value === "MGA" || value === "EUR") setCurrency(value);
+    };
+    const loadSaved = async () => {
+      const supabase = createClient();
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { setSaved(false); return; }
+      const { data } = await supabase.from("wishlist_items")
+        .select("product_id")
+        .eq("user_id", auth.user.id)
+        .eq("product_id", product.id)
+        .maybeSingle();
+      setSaved(Boolean(data));
     };
     syncCurrency();
-    const wishlist = JSON.parse(localStorage.getItem("emp-wishlist") || "[]");
-    setSaved(wishlist.includes(product.slug));
+    loadSaved();
     window.addEventListener("emp-currency-change", syncCurrency);
     return () => window.removeEventListener("emp-currency-change", syncCurrency);
-  }, [product.slug]);
-  const toggle = () => {
-    const wishlist: string[] = JSON.parse(localStorage.getItem("emp-wishlist") || "[]");
-    const next = saved ? wishlist.filter(x => x !== product.slug) : [...wishlist, product.slug];
-    localStorage.setItem("emp-wishlist", JSON.stringify(next)); setSaved(!saved);
+  }, [product.id]);
+
+  const toggle = async () => {
+    const supabase = createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      window.location.href = "/login?next=" + encodeURIComponent("/marketplace");
+      return;
+    }
+    if (saved) {
+      const { error } = await supabase.from("wishlist_items")
+        .delete().eq("user_id", auth.user.id).eq("product_id", product.id);
+      if (!error) setSaved(false);
+    } else {
+      const { error } = await supabase.from("wishlist_items")
+        .insert({ user_id: auth.user.id, product_id: product.id });
+      if (!error) setSaved(true);
+    }
   };
+
   return <article className="product-card">
     <Link href={"/product/" + product.slug} className="product-image-wrap">
-      <img src={product.image} alt={product.title} className="product-image"/>
+      {product.image && <img src={product.image} alt={product.title} className="product-image" />}
       <span className="image-overlay"></span>
       {product.badge && <span className="product-badge">{product.badge}</span>}
       <span className="quick-view">View details <ArrowUpRight size={15}/></span>

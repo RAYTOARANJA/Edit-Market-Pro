@@ -15,7 +15,10 @@ export default function AdminPage() {
   const [ready,setReady]=useState(false);
   const [authorized,setAuthorized]=useState(false);
   const [products,setProducts]=useState<ProductRow[]>([]);
-  const [categories,setCategories]=useState<Category[]>([]);\n  const [categoryName,setCategoryName]=useState("");\n  const [categorySlug,setCategorySlug]=useState("");\n  const [editingCategoryId,setEditingCategoryId]=useState<string|null>(null);
+  const [categories,setCategories]=useState<Category[]>([]);
+  const [categoryName,setCategoryName]=useState("");
+  const [categorySlug,setCategorySlug]=useState("");
+  const [editingCategoryId,setEditingCategoryId]=useState<string|null>(null);
   const [plans,setPlans]=useState<Plan[]>([]);
   const [orders,setOrders]=useState<any[]>([]);
   const [waTitle,setWaTitle]=useState("");

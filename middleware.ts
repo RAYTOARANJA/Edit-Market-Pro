@@ -6,10 +6,13 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "editmarketpronew@gmail.com").to
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const pathname = request.nextUrl.pathname;
+  const isAdminRoute = pathname.startsWith("/admin");
+  const isCustomerRoute = pathname.startsWith("/dashboard");
 
   if (!url || !key) {
-    if (request.nextUrl.pathname.startsWith("/admin")) {
-      return NextResponse.redirect(new URL("/?admin=setup-required", request.url));
+    if (isAdminRoute || isCustomerRoute) {
+      return NextResponse.redirect(new URL("/?account=setup-required", request.url));
     }
     return NextResponse.next();
   }
@@ -28,16 +31,20 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (request.nextUrl.pathname.startsWith("/admin")) {
-    if (!user) return NextResponse.redirect(new URL("/?admin=login-required", request.url));
+  if (isAdminRoute) {
+    if (!user) return NextResponse.redirect(new URL("/login?next=/admin", request.url));
     if (!user.email || user.email.toLowerCase() !== ADMIN_EMAIL) {
-      return NextResponse.redirect(new URL("/?admin=forbidden", request.url));
+      return NextResponse.redirect(new URL("/?account=forbidden", request.url));
     }
+  }
+
+  if (isCustomerRoute && !user) {
+    return NextResponse.redirect(new URL("/login?next=/dashboard", request.url));
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/dashboard/:path*"],
 };

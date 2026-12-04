@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cancelPreviousMemberships } from "@/lib/subscriptions-server";
 
 export const runtime = "nodejs";
 
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
         if (subscriptionData.current_period_end) periodEnd = new Date(subscriptionData.current_period_end * 1000);
       }
       const now = new Date().toISOString();
-      await admin.from("subscriptions").update({status:"expired",updated_at:now}).eq("user_id", membership.user_id).eq("status","active").neq("id",membership.id);
+      await cancelPreviousMemberships(admin, membership.user_id, membership.id);
       const { error: updateError } = await admin.from("subscriptions").update({
         status: providerStatus,
         provider_subscription_id: subscriptionId || null,

@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
+export default function CheckoutPage(){return <div className="auth-wrap"><div className="auth-card"><span className="eyebrow">ORDER CHECKOUT</span><h1>Almost yours.</h1><p>Your order flow is prepared, but payment processing is intentionally not activated yet.</p><div className="notice"><ShieldAlert size={15} style={{display:"inline",marginRight:6}}/> No payment will be requested or accepted on this preview. We will configure the providers, API credentials, currency support and secure verification together in the next phase.</div><Link href="/marketplace" className="btn btn-primary" style={{width:"100%",marginTop:22}}><ArrowLeft size={15}/> Return to marketplace</Link></div></div>}

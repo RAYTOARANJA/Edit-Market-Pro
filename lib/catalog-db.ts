@@ -105,8 +105,21 @@ export async function getHomePlans(): Promise<HomePlan[]> {
   }));
 }
 
-export async function getStorefrontSettings(): Promise<{brand:string;tagline:string;hero:string}> {
-  const fallback = { brand:"Edit Market Pro", tagline:"Discover premium creative resources for every creator.", hero:"Everything you need to make it happen." };
+export type StorefrontSettings = {
+  brand:string; tagline:string; hero:string;
+  heroVideoUrl?:string; heroImageUrl?:string; marketplaceBannerUrl?:string;
+  categoryBannerUrl?:string; categoryVideoUrl?:string;
+  collection1ImageUrl?:string; collection2ImageUrl?:string; collection3ImageUrl?:string;
+  softwareLogos?:Record<string,string>;
+  customFonts?:Array<{name:string;url:string;format:string}>;
+  headingFont?:string; bodyFont?:string;
+};
+
+export async function getStorefrontSettings(): Promise<StorefrontSettings> {
+  const fallback:StorefrontSettings = {
+    brand:"Edit Market Pro", tagline:"Discover premium creative resources for every creator.", hero:"Everything you need to make it happen.",
+    softwareLogos:{}, customFonts:[]
+  };
   if (!isSupabaseConfigured) return fallback;
   const supabase = await createClient();
   const { data, error } = await supabase.from("site_settings").select("value").eq("key","storefront").maybeSingle();

@@ -6,7 +6,8 @@ Premium digital creative-asset marketplace built with Next.js App Router and Sup
 
 - Supabase-backed published product catalog, categories and membership pricing.
 - Supabase Auth email/password registration, sign-in, password recovery and OAuth callback.
-- Customer dashboard with verified purchases, wishlist and profile contact details.
+- Customer dashboard with verified purchases, wishlist, notifications, profile contact details and a protected order history.
+- Public About, Contact, FAQ, Membership Pricing, License, Terms, Privacy, Cookies and Refund Policy pages.
 - Single administrator gate, database role check and admin product/plan/site-setting management.
 - Private product download targets and short-lived signed storage links.
 - Secure PAPI hosted checkout and Stripe Checkout session creation (merchant secrets are not configured yet).
@@ -29,7 +30,7 @@ Never commit secret keys. The publishable key is intended for browser use becaus
 
 The current Supabase project is already provisioned. It contains the live marketplace tables, RLS policies, order and download functions, private storage bucket, categories and membership plans.
 
-The two initial SQL files in `supabase/migrations/0001_*` and `0002_*` describe an earlier schema and are not a clean bootstrap for the current live project. Do not run them against the existing project. The later timestamped migration files record the changes made during the current audit. A complete, reproducible baseline for a brand-new Supabase project still needs to be consolidated before attempting a fresh database setup.
+The old `0001_*` and `0002_*` scripts have been moved to `supabase/legacy/` because they describe an earlier, incompatible schema. They are archived for reference and are not active migrations. The timestamped files in `supabase/migrations/` now match the applied migration history. A complete, reproducible baseline for a brand-new Supabase project still needs to be consolidated before attempting a fresh database setup.
 
 ## Authentication
 
@@ -39,11 +40,11 @@ The single administrator email is `editmarketpronew@gmail.com`. The database tri
 
 ## Remaining work before production
 
-- Complete admin category creation/editing and media/font upload management.
+- Admin category creation/editing/deletion is now implemented; media/font upload management still needs implementation.
 - Finish subscription lifecycle management and plan entitlement enforcement.
 - Connect and test PAPI and Stripe with merchant credentials in their sandbox environments.
 - Add an email delivery provider and automate WhatsApp delivery; the current WhatsApp workflow only prepares recipient lists and manual message links.
-- Run authenticated end-to-end tests with a verified administrator and customer account.
+- Run authenticated end-to-end tests with a verified administrator and customer account (the current project has no Auth users or orders yet, so real customer/admin flows cannot be fully exercised until test accounts and sample products exist).
 - Verify product creation, purchase records, paid downloads, receipt PDFs and account recovery against real test data.
 - Final visual redesign is intentionally postponed until the functional audit is complete.
 

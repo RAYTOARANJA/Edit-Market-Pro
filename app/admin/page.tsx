@@ -185,7 +185,7 @@ export default function AdminPage() {
         setSettings((v:any)=>({...v,categoryMedia:{...(v.categoryMedia||{}),[slug]:{...(v.categoryMedia?.[slug]||{}),[kind==="category-image"?"imageUrl":"videoUrl"]:data.publicUrl}}}));
       }
       else if(target==="font"){
-        const fontName=file.name.replace(/\.(ttf|otf|woff2?)$/i,"").replace(/[-_]+/g," ").trim();
+        const fontName=file.name.replace(/\.(ttf|otf|woff2?)$/i,"").replace(/[-_.]+/g," ").replace(/[^a-zA-Z0-9 ]/g,"").trim();
         setSettings((v:any)=>({...v,customFonts:[...(v.customFonts||[]),{name:fontName,url:data.publicUrl,format:extension}]}));
       }else setSettings((v:any)=>({...v,[target]:data.publicUrl}));
       setNotice("Fichier importé. Enregistre ensuite les paramètres pour conserver les changements.");

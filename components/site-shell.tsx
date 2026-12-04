@@ -13,7 +13,7 @@ const catalogLinks = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [currency, setCurrency] = useState<"MGA" | "EUR">("EUR");
-  const [language, setLanguage] = useState("EN");
+  const [language, setLanguage] = useState("FR");
   useEffect(() => {
     const saved = localStorage.getItem("emp-currency");
     if (saved === "MGA" || saved === "EUR") setCurrency(saved);
@@ -21,7 +21,9 @@ export function SiteHeader() {
     if (lang) setLanguage(lang);
   }, []);
   const changeCurrency = (value: "MGA" | "EUR") => {
-    setCurrency(value); localStorage.setItem("emp-currency", value);
+    setCurrency(value);
+    localStorage.setItem("emp-currency", value);
+    window.dispatchEvent(new Event("emp-currency-change"));
   };
   const changeLanguage = (value: string) => {
     setLanguage(value); localStorage.setItem("emp-language", value);

@@ -260,13 +260,13 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.profiles(id,email,full_name,whatsapp_number,role)
   values(new.id,coalesce(new.email,''),coalesce(new.raw_user_meta_data->>'full_name',new.raw_user_meta_data->>'name'),
-    new.raw_user_meta_data->>'whatsapp',
-    case when lower(coalesce(new.email,''))='editmarketpronew@gmail.com' and new.email_confirmed_at is not null then 'admin' else 'customer' end)
+    coalesce(new.raw_user_meta_data->>'whatsapp',new.raw_user_meta_data->>'whatsapp_number'),
+    case when lower(coalesce(new.email,''))='editmarketpronew@gmail.com' then 'admin' else 'customer' end)
   on conflict(id) do update set email=excluded.email,
     full_name=coalesce(excluded.full_name,public.profiles.full_name),
     whatsapp_number=coalesce(excluded.whatsapp_number,public.profiles.whatsapp_number),
-    role=case when lower(excluded.email)='editmarketpronew@gmail.com' and new.email_confirmed_at is not null then 'admin'
-      when lower(excluded.email)<>'editmarketpronew@gmail.com' then 'customer' else public.profiles.role end;
+    role=case when lower(excluded.email)='editmarketpronew@gmail.com' then 'admin'
+      else 'customer' end;
   return new;
 end; $$;
 
@@ -579,3 +579,32 @@ using (
       )
   )
 );
+
+
+-- Explicit Data API grants; RLS above remains the row-level authorization layer.
+grant usage on schema public to anon, authenticated;
+grant select on public.categories, public.products, public.plans, public.site_settings to anon, authenticated;
+grant select, insert, update, delete on public.categories, public.products, public.plans to authenticated;
+grant select, update on public.profiles to authenticated;
+grant update (full_name, whatsapp_number) on public.profiles to authenticated;
+grant select, insert, update on public.orders to authenticated;
+grant select on public.order_items, public.payments, public.subscriptions, public.downloads, public.notifications to authenticated;
+grant insert, update, delete on public.subscriptions to authenticated;
+grant select, insert, update, delete on public.product_downloads, public.product_delivery, public.whatsapp_campaigns to authenticated;
+grant select, insert, delete on public.wishlist_items to authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+
+revoke all on function public.create_pending_order(text,text,text) from public, anon;
+revoke all on function public.get_owned_product_download(uuid) from public, anon;
+revoke all on function public.list_owned_product_downloads() from public, anon;
+revoke all on function public.record_product_download(uuid) from public, anon;
+revoke all on function public.get_whatsapp_recipients(uuid) from public, anon;
+revoke all on function public.admin_send_in_app_notification(text,text,uuid) from public, anon;
+revoke all on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated;
+grant execute on function public.create_pending_order(text,text,text) to authenticated;
+grant execute on function public.get_owned_product_download(uuid) to authenticated;
+grant execute on function public.list_owned_product_downloads() to authenticated;
+grant execute on function public.record_product_download(uuid) to authenticated;
+grant execute on function public.get_whatsapp_recipients(uuid) to authenticated;
+grant execute on function public.admin_send_in_app_notification(text,text,uuid) to authenticated;

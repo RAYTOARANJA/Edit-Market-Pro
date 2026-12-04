@@ -34,7 +34,7 @@ npm install
 
 3. Run the Supabase migration from the SQL Editor:
 
-`supabase/migrations/0001_marketplace_core.sql`
+all SQL files in `supabase/migrations/`, in numeric order
 
 4. Start the development server:
 

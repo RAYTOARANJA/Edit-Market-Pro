@@ -5,16 +5,16 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 
 export async function GET(
   _request: Request,
-  { params }: { params: { downloadId: string } }
+  { params }: { params: Promise<{ downloadId: string }> }
 ) {
-  const downloadId = params.downloadId;
+  const { downloadId } = await params;
   if (!UUID_RE.test(downloadId)) {
     return NextResponse.json({ error: "Invalid download identifier." }, { status: 400 });
   }
 
   let supabase;
   try {
-    supabase = createClient();
+    supabase = await createClient();
   } catch {
     return NextResponse.json({ error: "Download service is not configured." }, { status: 503 });
   }

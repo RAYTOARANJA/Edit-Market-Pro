@@ -53,12 +53,17 @@ export async function POST(request: Request) {
   try {
     const admin = createAdminClient();
     const { data: payment, error: paymentLookupError } = await admin.from("payments")
-      .select("id,status,provider_reference")
+      .select("id,status,provider_reference,amount,currency")
       .eq("order_id", orderId)
       .eq("provider", "stripe")
       .maybeSingle();
     if (paymentLookupError || !payment || payment.provider_reference !== sessionId) {
       return NextResponse.json({ error: "Payment session does not match this order." }, { status: 400 });
+    }
+    if (payment.currency !== "EUR" || session.currency !== "eur" ||
+        Number(session.amount_total) !== Math.round(Number(payment.amount) * 100) ||
+        session.mode !== "payment" || session.metadata?.order_id !== orderId) {
+      return NextResponse.json({ error: "Stripe amount, currency or order metadata mismatch." }, { status: 400 });
     }
 
     if (payment.status === "succeeded" && paid) return NextResponse.json({ received: true, duplicate: true });

@@ -17,7 +17,8 @@ export default function EmailMarketingPage() {
   const [authorized, setAuthorized] = useState(false);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [expandedCampaign, setExpandedCampaign] = useState<string | null>(null);\n  const [recipientLogs, setRecipientLogs] = useState<RecipientLog[]>([]);
+  const [expandedCampaign, setExpandedCampaign] = useState<string | null>(null);
+  const [recipientLogs, setRecipientLogs] = useState<RecipientLog[]>([]);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState(starterBody);

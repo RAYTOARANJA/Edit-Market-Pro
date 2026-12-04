@@ -9,7 +9,7 @@ Premium digital creative-asset marketplace built with Next.js App Router and Sup
 - Customer dashboard with verified purchases, wishlist and profile contact details.
 - Single administrator gate, database role check and admin product/plan/site-setting management.
 - Private product download targets and short-lived signed storage links.
-- Pending order creation with server-side price lookup.
+- Secure PAPI hosted checkout and Stripe Checkout session creation (requires merchant secrets).\n- Verified PAPI notifications and Stripe webhook signature verification before paid-order status changes.\n- Pending order creation with server-side price lookup.\n- Administrator PDF receipt downloads for each order.
 - EUR and MGA pricing fields.
 
 ## Deployment
@@ -30,7 +30,7 @@ Do not rerun the older migration files against the already provisioned project: 
 
 ## Remaining integrations
 
-- Stripe and PAPI checkout sessions and verified payment webhooks require merchant credentials and provider-specific API configuration.
+- Stripe and PAPI live checkout require the merchant keys to be added to Vercel and tested with provider sandbox settings.
 - Email and WhatsApp message delivery require sender/provider credentials.
 - PDF receipts and complete order-management reporting remain to be finished.
 - Storage uploads and additional admin content-management tools remain to be completed.

@@ -1,25 +1,52 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Sparkles, ShieldCheck, Download, Play } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Sparkles, Play, ChevronRight } from "lucide-react";
 import { categories, products } from "@/lib/catalog";
 import ProductCard from "@/components/product-card";
 
+const collections = [
+  {title:"Make every frame count",tag:"VIDEO TEMPLATES",image:"https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1100&q=85",category:"After Effects"},
+  {title:"Find your next visual",tag:"STOCK FOOTAGE",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1100&q=85",category:"Footage"},
+  {title:"Sound that sets the scene",tag:"AUDIO & SFX",image:"https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1100&q=85",category:"Sound Effects"}
+];
+
 export default function Home() {
   return <>
-    <section className="hero"><div className="hero-content">
-      <span className="eyebrow">THE CREATOR'S RESOURCE DESTINATION</span>
-      <h1>Make your next<br/><span className="gradient-text">great thing.</span></h1>
-      <p>Discover premium creative assets, thoughtful templates and professional tools that help bring your ideas to life — beautifully and faster.</p>
-      <div className="hero-actions"><Link href="/marketplace" className="btn btn-primary">Explore marketplace <ArrowUpRight size={16}/></Link><Link href="/#pricing" className="btn btn-secondary">Discover membership</Link></div>
-      <div className="hero-note"><span><Check size={14}/> Curated creative resources</span><span><ShieldCheck size={14}/> Clear product details</span><span><Download size={14}/> Your library in one place</span></div>
-    </div></section>
-    <div className="software-strip"><b>AFTER EFFECTS</b><b>PREMIERE PRO</b><b>DAVINCI RESOLVE</b><b>FINAL CUT PRO</b><b>PHOTOSHOP</b><b>CINEMA 4D</b></div>
-    <section className="section"><div className="section-head"><div><span className="eyebrow">HANDPICKED FOR YOUR WORKFLOW</span><h2>Explore creative categories</h2><p>Find the right resource for every stage of your creative process.</p></div><Link href="/marketplace" className="text-link">Browse all categories <ArrowRight size={15}/></Link></div>
-      <div className="category-grid" id="categories">{categories.slice(0,16).map((c,i)=><Link className="category-tile" href={"/marketplace?category="+encodeURIComponent(c)} key={c}><small>{String(i+1).padStart(2,"0")} / CREATIVE TOOLS</small><strong>{c} <ArrowUpRight size={13} style={{display:"inline"}}/></strong></Link>)}</div>
+    <section className="hero hero-artlist">
+      <div className="hero-backdrop" aria-hidden="true"><span/><span/><span/></div>
+      <div className="hero-content">
+        <span className="eyebrow"><i className="eyebrow-dot"/> YOUR CREATIVE TOOLKIT STARTS HERE</span>
+        <h1>Everything you need<br/>to <span className="gradient-text">make it happen.</span></h1>
+        <p>Discover a world of premium templates, motion graphics, footage, music and creative tools — selected for the people who make.</p>
+        <form className="hero-search" action="/marketplace">
+          <Search size={19}/>
+          <input name="search" placeholder="What are you creating today?" aria-label="Search creative assets"/>
+          <select name="type" aria-label="Asset type"><option value="">All assets</option><option>Templates</option><option>Footage</option><option>Music</option><option>Sound Effects</option></select>
+          <button type="submit" aria-label="Search assets"><ArrowRight size={18}/></button>
+        </form>
+        <div className="hero-trending"><span>POPULAR:</span>{["Cinematic titles","Transitions","Reels templates","Sound effects"].map((x,i)=><Link key={x} href={"/marketplace?search="+encodeURIComponent(x)}>{x}{i!==3&&<b>·</b>}</Link>)}</div>
+        <div className="hero-actions"><Link href="/marketplace" className="btn btn-primary">Explore the catalog <ArrowUpRight size={16}/></Link><Link href="/#membership" className="hero-sub-link">Discover membership <ChevronRight size={15}/></Link></div>
+      </div>
+      <div className="hero-side-note"><span>01 / 04</span><span>TOOLS FOR YOUR NEXT BIG IDEA</span></div>
     </section>
-    <section className="section" style={{paddingTop:10}}><div className="section-head"><div><span className="eyebrow">THE EDIT</span><h2>Selected for creators</h2><p>Fresh inspiration and practical assets, all in one place.</p></div><Link href="/marketplace" className="text-link">View marketplace <ArrowRight size={15}/></Link></div><div className="product-grid">{products.filter(p=>p.featured).slice(0,4).map(p=><ProductCard key={p.id} product={p}/>)}</div></section>
-    <section className="feature-band"><div><span className="eyebrow">A BETTER CREATIVE WORKFLOW</span><h2>Spend less time searching.<br/><span className="gradient-text">More time creating.</span></h2><p>Explore a growing collection of templates, motion graphics, footage, audio and tools selected to make your next project feel effortless.</p><Link href="/marketplace" className="btn btn-primary">Find your next asset <ArrowRight size={15}/></Link></div><Sparkles size={76} strokeWidth={1} color="#f19a9e"/></section>
-    <section className="section" id="pricing"><div className="section-head"><div><span className="eyebrow">MEMBERSHIP</span><h2>Choose your creative access</h2><p>Membership presentation is ready. Billing and payment activation will be configured separately.</p></div></div>
-      <div className="pricing-grid">{[{n:"Free",p:"€0",d:"Explore the marketplace",f:["Browse public products","Save favorites","Create your library"]},{n:"Pro",p:"€20",d:"Monthly access",f:["Member product access","Personal library","New releases"]},{n:"Pro+",p:"€60",d:"Quarterly access",f:["Everything in Pro","Expanded collections","Priority updates"]},{n:"Elite",p:"€240",d:"Yearly access",f:["Full premium experience","Curated bundles","Member updates"]}].map((x,i)=><div className={"price-card "+(i===2?"featured":"")} key={x.n}><span className="eyebrow">{i===2?"MOST POPULAR":"CREATOR PLAN"}</span><h3>{x.n}</h3><div className="amount">{x.p}</div><p>{x.d}</p><ul>{x.f.map(a=><li key={a}>{a}</li>)}</ul><Link href="/login" className={"btn "+(i===2?"btn-primary":"btn-secondary")}>Get started <ArrowRight size={14}/></Link></div>)}</div>
+    <div className="software-strip"><span>MADE FOR YOUR WORKFLOW</span><b>AFTER EFFECTS</b><b>PREMIERE PRO</b><b>DAVINCI RESOLVE</b><b>FINAL CUT PRO</b><b>PHOTOSHOP</b><b>CINEMA 4D</b></div>
+
+    <section className="section section-discover">
+      <div className="section-head"><div><span className="eyebrow">EXPLORE THE CATALOG</span><h2>Find the right asset for every idea.</h2><p>Creative resources, organized around the way you work.</p></div><Link href="/marketplace" className="text-link">View all categories <ArrowRight size={15}/></Link></div>
+      <div className="category-grid category-grid-artlist">{categories.slice(0,12).map((c,i)=><Link className="category-tile" href={"/marketplace?category="+encodeURIComponent(c)} key={c}><small>{String(i+1).padStart(2,"0")} / CREATIVE CATEGORY</small><strong>{c}<ArrowUpRight size={14}/></strong></Link>)}</div>
+    </section>
+
+    <section className="section section-collections">
+      <div className="section-head"><div><span className="eyebrow">A LITTLE INSPIRATION</span><h2>Made for the way you create.</h2><p>Start with a collection and find the pieces that bring your vision together.</p></div></div>
+      <div className="collection-grid">{collections.map((c,i)=><Link href={"/marketplace?category="+encodeURIComponent(c.category)} className={"collection-card collection-card-"+i} key={c.title}><img src={c.image} alt=""/><span className="collection-shade"/><span className="collection-copy"><small>{c.tag}</small><b>{c.title}</b><em>Explore collection <ArrowUpRight size={14}/></em></span></Link>)}</div>
+    </section>
+
+    <section className="section section-products"><div className="section-head"><div><span className="eyebrow">THE COMMUNITY'S PICKS</span><h2>Trending with creators.</h2><p>Discover popular resources to move your next project forward.</p></div><Link href="/marketplace" className="text-link">Explore all assets <ArrowRight size={15}/></Link></div><div className="product-grid">{products.filter(p=>p.featured).slice(0,4).map(p=><ProductCard key={p.id} product={p}/>)}</div></section>
+
+    <section className="creator-banner"><div><span className="eyebrow">YOUR NEXT PROJECT STARTS HERE</span><h2>Less searching.<br/><span className="gradient-text">More creating.</span></h2><p>One carefully organized destination for the creative assets that help turn good ideas into great work.</p><Link href="/marketplace" className="btn btn-primary">Browse the catalog <ArrowRight size={15}/></Link></div><div className="creator-orbit"><div className="orbit-ring"/><div className="orbit-core"><Play size={28} fill="currentColor"/></div><span className="orbit-label">CREATE WITHOUT LIMITS</span></div></section>
+
+    <section className="section membership-section" id="membership"><div className="section-head"><div><span className="eyebrow">MEMBERSHIP</span><h2>Make room for more ideas.</h2><p>Choose the access that fits your creative journey.</p></div></div>
+      <div className="pricing-grid">{[{n:"Free",p:"€0",d:"A place to start exploring",f:["Browse public products","Save your favorites","Build your library"]},{n:"Pro",p:"€20",d:"Monthly creative access",f:["Member product access","Personal library","New releases"]},{n:"Pro+",p:"€60",d:"More room to create",f:["Everything in Pro","Expanded collections","Priority updates"]},{n:"Elite",p:"€240",d:"The complete experience",f:["Full premium experience","Curated bundles","Member updates"]}].map((x,i)=><div className={"price-card "+(i===2?"featured":"")} key={x.n}><span className="eyebrow">{i===2?"CREATOR FAVORITE":"CREATOR PLAN"}</span><h3>{x.n}</h3><div className="amount">{x.p}</div><p>{x.d}</p><ul>{x.f.map(a=><li key={a}><Check size={13}/>{a}</li>)}</ul><Link href="/login" className={"btn "+(i===2?"btn-primary":"btn-secondary")}>Get started <ArrowRight size={14}/></Link></div>)}</div>
+      <p className="pricing-note">Prices shown are plan references. Membership billing and payment activation will be configured separately.</p>
     </section>
   </>;
 }

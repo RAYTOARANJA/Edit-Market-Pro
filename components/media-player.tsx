@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 
 type Props = {
@@ -10,7 +12,7 @@ type Props = {
   loop?: boolean;
 };
 
-function getEmbedUrl(raw: string, autoPlay: boolean, muted: boolean) {
+function getEmbedUrl(raw: string, autoPlay: boolean, muted: boolean, controls: boolean) {
   try {
     const url = new URL(raw);
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
@@ -32,6 +34,7 @@ function getEmbedUrl(raw: string, autoPlay: boolean, muted: boolean) {
     const result = new URL(embed);
     if (autoPlay) result.searchParams.set("autoplay", "1");
     if (muted) result.searchParams.set("mute", "1");
+    if (!controls) result.searchParams.set("controls", "0");
     if (!autoPlay) result.searchParams.set("dnt", "1");
     return result.toString();
   } catch {
@@ -41,7 +44,7 @@ function getEmbedUrl(raw: string, autoPlay: boolean, muted: boolean) {
 
 export default function MediaPlayer({ url, title = "Video preview", className, controls = true, autoPlay = false, muted = false, loop = false }: Props) {
   if (!url) return null;
-  const embed = getEmbedUrl(url, autoPlay, muted);
+  const embed = getEmbedUrl(url, autoPlay, muted, controls);
   if (embed) {
     return <iframe
       className={className}

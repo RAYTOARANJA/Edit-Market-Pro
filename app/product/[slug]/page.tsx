@@ -25,7 +25,7 @@ export default async function ProductPage({params}:{params:Promise<{slug:string}
         <span className="eyebrow">{product.category} / DIGITAL ASSET</span>
         <h1>{product.title}</h1>
         <div className="rating"><Star size={14} fill="currentColor"/> {product.rating.toFixed(1)} <span style={{color:"#817c88"}}> · {product.downloads.toLocaleString()} downloads</span></div>
-        <p>{product.description}</p>
+        <p>{product.description}</p>{product.requiredPlanCode&&<p className="notice">Accès réservé aux membres {product.requiredPlanCode==="pro_plus"?"Pro+":product.requiredPlanCode==="elite"?"Elite":"Pro"} ou supérieur. Un abonnement actif est nécessaire pour télécharger ce produit.</p>}
         <ProductPrice priceMGA={product.priceMGA} priceEUR={product.priceEUR}/>
         {product.oldPriceEUR && <span className="product-old-price">Regular price reference: €{product.oldPriceEUR}</span>}
         <div className="product-detail-points"><span><Check size={14}/> Digital product</span><span><Check size={14}/> Product information included</span><span><Check size={14}/> Added to your library after purchase verification</span></div>

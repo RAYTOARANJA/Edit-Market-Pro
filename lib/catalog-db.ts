@@ -41,7 +41,7 @@ function mapProduct(row: DbProduct): Product {
     preview: row.preview_video_url || "",
     downloads: Number(row.downloads || 0),
     rating: Number(row.rating || 0),
-    featured: Boolean(row.is_featured),
+    featured: Boolean(row.is_featured),\n    requiredPlanCode: row.required_plan_code,
   };
 }
 
@@ -50,7 +50,7 @@ export async function getPublishedProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id,slug,title,description,software,price_mga,price_eur,old_price_eur,formats,compatibility,thumbnail_url,preview_image_url,preview_video_url,downloads,rating,is_featured,categories(name,software)")
+    .select("id,slug,title,description,software,price_mga,price_eur,old_price_eur,formats,compatibility,thumbnail_url,preview_image_url,preview_video_url,downloads,rating,is_featured,required_plan_code,categories(name,software)")
     .eq("status", "published")
     .order("created_at", { ascending: false });
 

@@ -32,4 +32,4 @@ The incremental migrations in `supabase/migrations/` are the history applied to 
 - Stripe EUR plans use recurring Checkout except lifetime plans, which are one-time payments.
 - PAPI MGA plans are prepaid fixed-term memberships; automatic PAPI renewal is not implemented, so customers must renew manually.
 - Membership payment attempts and PAPI notification tokens are server-only; never add customer SELECT policies to those tables.
-- The four plan codes are `free`, `pro`, `pro_plus`, and `elite`. Benefit copy is stored in `plans.features` and can be edited by the administrator.
+- The four plan codes are `free`, `pro`, `pro_plus`, and `elite`. Benefit copy is stored in `plans.features` and can be edited by the administrator. Products default to individual purchase; the administrator can optionally mark a product as Pro, Pro+ or Elite-only. Higher tiers inherit lower-tier access, and membership downloads are checked server-side against active, unexpired subscriptions.

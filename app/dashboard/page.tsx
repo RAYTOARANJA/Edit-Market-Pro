@@ -37,6 +37,7 @@ export default function Dashboard() {
       setOwned(unique);
       setOrdersCount((orders || []).length);
       setSaved((wishlist || []).map((w:any)=>w.products).filter(Boolean));
+      setNotifications(notificationRows || []);
       setLoading(false);
     };
     load().catch(()=>{setMessage("Impossible de charger votre espace. Réessayez.");setLoading(false);});

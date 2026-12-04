@@ -14,7 +14,7 @@ export default function MembershipSuccessPage(){
       const supabase=createClient();
       const {data:auth}=await supabase.auth.getUser();
       if(!auth.user){setStatus("Connecte-toi avec le compte utilisé lors du paiement pour consulter ton abonnement.");return;}
-      const {data,error}=await supabase.from("membership_subscriptions").select("status,current_period_end,plans(name)").eq("checkout_reference",reference).eq("user_id",auth.user.id).maybeSingle();
+      const {data,error}=await supabase.from("subscriptions").select("status,expires_at,plans(name)").eq("checkout_reference",reference).eq("user_id",auth.user.id).maybeSingle();
       if(error||!data){setStatus("Ton paiement est en cours de vérification. Consulte ton espace dans quelques instants.");return;}
       const planRow=Array.isArray(data.plans)?data.plans[0]:data.plans;
       setPlan(planRow?.name||"Abonnement");

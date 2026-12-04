@@ -29,7 +29,7 @@ export default async function ProductPage({params}:{params:{slug:string}}) {
         <div className="product-detail-points"><span><Check size={14}/> Digital product</span><span><Check size={14}/> Product information included</span><span><Check size={14}/> Added to your library after purchase verification</span></div>
         <div className="detail-specs"><div className="spec"><small>COMPATIBILITY</small><b>{product.version}</b></div><div className="spec"><small>FILE FORMAT</small><b>{product.format}</b></div><div className="spec"><small>DELIVERY</small><b>Digital download</b></div><div className="spec"><small>LICENSE</small><b>See product terms</b></div></div>
         <AddToLibrary slug={product.slug}/>
-        <p className="detail-security"><ShieldCheck size={13}/> Secure order verification and download access will be connected during the payment setup phase.</p>
+        <p className="detail-security"><ShieldCheck size={13}/> Downloads unlock only after server-confirmed payment.</p>
       </div>
     </div>
     {related.length>0&&<section className="section related-section"><div className="section-head"><div><span className="eyebrow">KEEP EXPLORING</span><h2>More for your workflow.</h2></div><Link href="/marketplace" className="text-link">Browse all assets <ArrowRight size={15}/></Link></div><div className="product-grid">{related.map(p=><ProductCard key={p.id} product={p}/>)}</div></section>}

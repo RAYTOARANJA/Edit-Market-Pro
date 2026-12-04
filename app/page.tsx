@@ -9,7 +9,7 @@ const collections = [
   {title:"Sound that sets the scene",tag:"AUDIO & SFX",image:"https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1100&q=85",category:"Sound Effects"}
 ];
 
-export default async function Home() {\n  const [categories, products] = await Promise.all([getActiveCategoryNames(), getPublishedProducts()]);
+export const dynamic = "force-dynamic";\n\nexport default async function Home() {\n  const [categories, products] = await Promise.all([getActiveCategoryNames(), getPublishedProducts()]);
   return <>
     <section className="hero hero-artlist">
       <div className="hero-backdrop" aria-hidden="true"><span/><span/><span/></div>

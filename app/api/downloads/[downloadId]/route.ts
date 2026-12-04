@@ -8,58 +8,33 @@ export async function GET(
   { params }: { params: Promise<{ downloadId: string }> }
 ) {
   const { downloadId } = await params;
-  if (!UUID_RE.test(downloadId)) {
-    return NextResponse.json({ error: "Invalid download identifier." }, { status: 400 });
-  }
+  if (!UUID_RE.test(downloadId)) return NextResponse.json({ error: "Invalid download identifier." }, { status: 400 });
 
   let supabase;
-  try {
-    supabase = await createClient();
-  } catch {
-    return NextResponse.json({ error: "Download service is not configured." }, { status: 503 });
-  }
+  try { supabase = await createClient(); }
+  catch { return NextResponse.json({ error: "Download service is not configured." }, { status: 503 }); }
 
   const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    return NextResponse.json({ error: "Please sign in to access this download." }, { status: 401 });
-  }
+  if (userError || !userData.user) return NextResponse.json({ error: "Please sign in to access this download." }, { status: 401 });
 
-  const { data, error } = await supabase.rpc("get_owned_product_download", {
-    p_download_id: downloadId,
-  });
-
-  if (error) {
-    return NextResponse.json({ error: "Unable to verify purchase access." }, { status: 500 });
-  }
-
+  const { data, error } = await supabase.rpc("get_owned_product_download", { p_download_id: downloadId });
+  if (error) return NextResponse.json({ error: "Unable to verify purchase access." }, { status: 500 });
   const download = Array.isArray(data) ? data[0] : data;
-  if (!download) {
-    return NextResponse.json({ error: "This download is not available for your account." }, { status: 404 });
-  }
+  if (!download) return NextResponse.json({ error: "This download is not available for your account." }, { status: 404 });
 
   if (download.external_url) {
     let target: URL;
-    try {
-      target = new URL(download.external_url);
-    } catch {
-      return NextResponse.json({ error: "The administrator has configured an invalid download URL." }, { status: 500 });
-    }
-    if (target.protocol !== "https:" && target.protocol !== "http:") {
-      return NextResponse.json({ error: "Unsupported download URL." }, { status: 500 });
-    }
+    try { target = new URL(download.external_url); }
+    catch { return NextResponse.json({ error: "The administrator has configured an invalid download URL." }, { status: 500 }); }
+    if (target.protocol !== "https:") return NextResponse.json({ error: "External download links must use HTTPS." }, { status: 500 });
     const { error: recordError } = await supabase.rpc("record_product_download", { p_download_id: downloadId });
     if (recordError) return NextResponse.json({ error: "Unable to record the download." }, { status: 500 });
     return NextResponse.redirect(target);
   }
 
   if (download.storage_path) {
-    const { data: signed, error: signedError } = await supabase.storage
-      .from("product-files")
-      .createSignedUrl(download.storage_path, 60, { download: true });
-
-    if (signedError || !signed?.signedUrl) {
-      return NextResponse.json({ error: "Unable to create a secure download link." }, { status: 500 });
-    }
+    const { data: signed, error: signedError } = await supabase.storage.from("product-files").createSignedUrl(download.storage_path, 60, { download: true });
+    if (signedError || !signed?.signedUrl) return NextResponse.json({ error: "Unable to create a secure download link." }, { status: 500 });
     const { error: recordError } = await supabase.rpc("record_product_download", { p_download_id: downloadId });
     if (recordError) return NextResponse.json({ error: "Unable to record the download." }, { status: 500 });
     return NextResponse.redirect(signed.signedUrl);

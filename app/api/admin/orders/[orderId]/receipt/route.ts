@@ -42,7 +42,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
   if (!auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const { data: profile } = await userClient.from("profiles").select("role").eq("id", auth.user.id).maybeSingle();
-  if (profile?.role !== "admin") return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+  const verifiedAdmin = auth.user.email?.toLowerCase() === "editmarketpronew@gmail.com" && Boolean(auth.user.email_confirmed_at);
+  if (profile?.role !== "admin" || !verifiedAdmin) {
+    return NextResponse.json({ error: "Verified administrator access required." }, { status: 403 });
+  }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: "Receipt service is not configured." }, { status: 503 });
 
   const admin = createAdminClient();

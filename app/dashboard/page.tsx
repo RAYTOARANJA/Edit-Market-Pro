@@ -1,15 +1,91 @@
 "use client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpen, Heart, Settings, ShoppingBag, ArrowUpRight } from "lucide-react";
-import { products } from "@/lib/catalog";
-import ProductCard from "@/components/product-card";
+import { BookOpen, Heart, Settings, ShoppingBag, ArrowUpRight, UserCircle } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
-export default function Dashboard(){
- const [library,setLibrary]=useState<string[]>([]);
- const [wishlist,setWishlist]=useState<string[]>([]);
- useEffect(()=>{setLibrary(JSON.parse(localStorage.getItem("emp-library")||"[]"));setWishlist(JSON.parse(localStorage.getItem("emp-wishlist")||"[]"));},[]);
- const saved=products.filter(p=>wishlist.includes(p.slug));
- const owned=products.filter(p=>library.includes(p.slug));
- return <div className="dashboard-wrap"><div className="dashboard-grid"><aside className="dashboard-nav"><Link className="active" href="/dashboard"><BookOpen size={15}/> Overview</Link><Link href="/dashboard"><ShoppingBag size={15}/> My library</Link><Link href="/dashboard"><Heart size={15}/> Wishlist</Link><Link href="/login"><Settings size={15}/> Account settings</Link></aside><section className="dashboard-main"><span className="eyebrow">YOUR ACCOUNT</span><h1>Your creative library.</h1><p className="muted">Keep your resources, favorites and account activity together.</p><div className="stat-grid"><div className="stat-card"><small>Library assets</small><strong>{library.length}</strong></div><div className="stat-card"><small>Saved favorites</small><strong>{wishlist.length}</strong></div><div className="stat-card"><small>Account status</small><strong style={{fontSize:17}}>Preview</strong></div></div><div className="section-head"><div><h2 style={{fontSize:22}}>My library</h2><p>Your added resources appear here.</p></div><Link href="/marketplace" className="text-link">Explore assets <ArrowUpRight size={14}/></Link></div>{owned.length?<div className="page-grid">{owned.map(p=><ProductCard key={p.id} product={p}/>)}</div>:<div className="notice">Your library is empty. Explore the marketplace and add resources to keep them here. <Link href="/marketplace" style={{textDecoration:"underline"}}>Browse assets</Link>.</div>}<div className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Wishlist</h2><p>Assets you have saved for later.</p></div></div>{saved.length?<div className="page-grid">{saved.map(p=><ProductCard key={p.id} product={p}/>)}</div>:<p className="muted">No favorites saved yet.</p>}</section></div></div>;
+type OwnedProduct = { id: string; slug: string; title: string; thumbnail_url: string | null; price_eur: number; price_mga: number };
+
+export default function Dashboard() {
+  const [email,setEmail] = useState("");
+  const [name,setName] = useState("");
+  const [whatsapp,setWhatsapp] = useState("");
+  const [owned,setOwned] = useState<OwnedProduct[]>([]);
+  const [saved,setSaved] = useState<OwnedProduct[]>([]);
+  const [ordersCount,setOrdersCount] = useState(0);
+  const [loading,setLoading] = useState(true);
+  const [message,setMessage] = useState("");
+
+  useEffect(() => {
+    const load = async () => {
+      const supabase = createClient();
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { setMessage("Connectez-vous pour accéder à votre espace."); setLoading(false); return; }
+      setEmail(auth.user.email || "");
+      const [{ data: profile }, { data: orders }, { data: wishlist }] = await Promise.all([
+        supabase.from("profiles").select("full_name,whatsapp_number").eq("id",auth.user.id).maybeSingle(),
+        supabase.from("orders").select("id,order_items(product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga))").eq("user_id",auth.user.id).eq("status","paid"),
+        supabase.from("wishlist_items").select("product_id,products(id,slug,title,thumbnail_url,price_eur,price_mga)").eq("user_id",auth.user.id)
+      ]);
+      setName(profile?.full_name || "");
+      setWhatsapp(profile?.whatsapp_number || "");
+      const purchases = (orders || []).flatMap((o:any) => (o.order_items || []).map((i:any) => i.products).filter(Boolean));
+      const unique = Array.from(new Map(purchases.map((p:any)=>[p.id,p])).values()) as OwnedProduct[];
+      setOwned(unique);
+      setOrdersCount((orders || []).length);
+      setSaved((wishlist || []).map((w:any)=>w.products).filter(Boolean));
+      setLoading(false);
+    };
+    load().catch(()=>{setMessage("Impossible de charger votre espace. Réessayez.");setLoading(false);});
+  }, []);
+
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const supabase=createClient();
+    const { data }=await supabase.auth.getUser();
+    if(!data.user) return;
+    const {error}=await supabase.from("profiles").update({full_name:name,whatsapp_number:whatsapp}).eq("id",data.user.id);
+    setMessage(error ? error.message : "Profil mis à jour.");
+  }
+
+  async function removeWishlist(productId:string) {
+    const supabase=createClient();
+    const {data}=await supabase.auth.getUser();
+    if(!data.user)return;
+    await supabase.from("wishlist_items").delete().eq("product_id",productId).eq("user_id",data.user.id);
+    setSaved(items=>items.filter(item=>item.id!==productId));
+  }
+
+  return <div className="dashboard-wrap"><div className="dashboard-grid">
+    <aside className="dashboard-nav">
+      <Link className="active" href="/dashboard"><BookOpen size={15}/> Overview</Link>
+      <a href="#library"><ShoppingBag size={15}/> My library</a>
+      <a href="#wishlist"><Heart size={15}/> Wishlist</a>
+      <a href="#account"><Settings size={15}/> Account settings</a>
+    </aside>
+    <section className="dashboard-main">
+      <span className="eyebrow">YOUR ACCOUNT</span><h1>Your creative library.</h1>
+      <p className="muted">{email || "Your account"} {name ? "· "+name : ""}</p>
+      <div className="stat-grid">
+        <div className="stat-card"><small>Owned products</small><strong>{owned.length}</strong></div>
+        <div className="stat-card"><small>Saved favorites</small><strong>{saved.length}</strong></div>
+        <div className="stat-card"><small>Paid orders</small><strong>{ordersCount}</strong></div>
+      </div>
+      {loading ? <p className="notice">Loading your account…</p> : <>
+        <div id="library" className="section-head"><div><h2 style={{fontSize:22}}>My library</h2><p>Products from your verified paid orders.</p></div><Link href="/marketplace" className="text-link">Explore assets <ArrowUpRight size={14}/></Link></div>
+        {owned.length ? <div className="page-grid">{owned.map(p=><article className="product-card" key={p.id}><div className="product-image-wrap">{p.thumbnail_url&&<img src={p.thumbnail_url} alt={p.title} className="product-image"/>}</div><div className="product-title">{p.title}</div><Link className="btn btn-primary" href="/downloads">Open downloads</Link></article>)}</div> : <div className="notice">Your library is empty. Products appear here after payment is verified. <Link href="/marketplace" style={{textDecoration:"underline"}}>Browse assets</Link>.</div>}
+        <div id="wishlist" className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Wishlist</h2><p>Your saved products.</p></div></div>
+        {saved.length ? <div className="page-grid">{saved.map(p=><article className="product-card" key={p.id}><div className="product-image-wrap">{p.thumbnail_url&&<img src={p.thumbnail_url} alt={p.title} className="product-image"/>}</div><div className="product-title">{p.title}</div><button className="btn btn-secondary" onClick={()=>removeWishlist(p.id)}>Remove from wishlist</button></article>)}</div> : <p className="muted">No favorites saved yet.</p>}
+        <div id="account" className="section-head" style={{marginTop:45}}><div><h2 style={{fontSize:22}}>Account settings</h2><p>Update your contact details.</p></div></div>
+        <form className="admin-form" onSubmit={saveProfile}>
+          <div className="field"><label>Email</label><input value={email} disabled/></div>
+          <div className="field"><label>Full name</label><input value={name} onChange={e=>setName(e.target.value)}/></div>
+          <div className="field full"><label>WhatsApp number</label><input type="tel" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)}/></div>
+          <div className="field full"><button className="btn btn-primary" type="submit"><UserCircle size={15}/> Save profile</button></div>
+        </form>
+      </>}
+      {message&&<p className="notice" role="status" style={{marginTop:16}}>{message}</p>}
+    </section>
+  </div></div>;
 }

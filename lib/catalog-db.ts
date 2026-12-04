@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Product } from "@/lib/catalog";
 
-const isSupabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);\n\ntype DbProduct = {
+const isSupabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+
+type DbProduct = {
   id: string;
   slug: string;
   title: string;

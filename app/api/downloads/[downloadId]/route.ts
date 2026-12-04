@@ -47,6 +47,8 @@ export async function GET(
     if (target.protocol !== "https:" && target.protocol !== "http:") {
       return NextResponse.json({ error: "Unsupported download URL." }, { status: 500 });
     }
+    const { error: recordError } = await supabase.rpc("record_product_download", { p_download_id: downloadId });
+    if (recordError) return NextResponse.json({ error: "Unable to record the download." }, { status: 500 });
     return NextResponse.redirect(target);
   }
 
@@ -58,6 +60,8 @@ export async function GET(
     if (signedError || !signed?.signedUrl) {
       return NextResponse.json({ error: "Unable to create a secure download link." }, { status: 500 });
     }
+    const { error: recordError } = await supabase.rpc("record_product_download", { p_download_id: downloadId });
+    if (recordError) return NextResponse.json({ error: "Unable to record the download." }, { status: 500 });
     return NextResponse.redirect(signed.signedUrl);
   }
 

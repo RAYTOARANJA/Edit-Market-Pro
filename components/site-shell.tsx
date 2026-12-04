@@ -41,8 +41,8 @@ export function SiteHeader() {
         </div>
       </div>
       <Link href="/marketplace?sort=popular" onClick={() => setOpen(false)}>Trending</Link>
-      <Link href="/#membership" onClick={() => setOpen(false)}>Membership</Link>
-      <Link href="/dashboard" onClick={() => setOpen(false)}>My library</Link>
+      <Link href="/pricing" onClick={() => setOpen(false)}>Membership</Link>
+      <Link href="/dashboard" onClick={() => setOpen(false)}>My library</Link><Link href="/orders" onClick={() => setOpen(false)}>Orders</Link>
     </nav>
     <div className="header-actions">
       <label className="locale-select"><Globe2 size={14}/><select value={language} onChange={e => changeLanguage(e.target.value)} aria-label="Language"><option value="EN">EN</option><option value="FR">FR</option><option value="DE">DE</option><option value="ES">ES</option><option value="HI">HI</option></select></label>
@@ -58,7 +58,7 @@ export function SiteFooter() {
   return <footer className="site-footer"><div className="footer-top">
     <Link href="/" className="brand"><span className="brand-mark">E</span><span>EDIT MARKET <b>PRO</b></span></Link>
     <p>Everything you need to make your next creative project.</p>
-    <div className="footer-links"><Link href="/marketplace">Explore catalog</Link><Link href="/dashboard">My library</Link><Link href="/login">Account</Link><a href="mailto:editmarketpronew@gmail.com">Support</a></div>
+    <div className="footer-links"><Link href="/marketplace">Explore catalog</Link><Link href="/pricing">Membership</Link><Link href="/about">About</Link><Link href="/faq">Help center</Link><Link href="/contact">Contact</Link><Link href="/dashboard">My library</Link><Link href="/orders">Orders</Link></div><div className="footer-links"><Link href="/license">License</Link><Link href="/legal/terms">Terms</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/cookies">Cookies</Link><Link href="/legal/refunds">Refunds</Link><a href="mailto:editmarketpronew@gmail.com">Support email</a></div>
   </div><div className="footer-bottom"><span>© {new Date().getFullYear()} Edit Market Pro. All rights reserved.</span><span>Made for creators, everywhere.</span></div></footer>;
 }
 

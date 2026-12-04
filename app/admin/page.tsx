@@ -134,25 +134,6 @@ export default function AdminPage() {
     setInAppTitle("");setInAppMessage("");
   };
 
-  const prepareWhatsApp=async()=>{
-    const supabase=createClient();
-    const {data,error}=await supabase.rpc("get_whatsapp_recipients",{p_category_id:waCategoryId||null});
-    if(error){setNotice("Impossible de charger les destinataires : "+error.message);return;}
-    setWaRecipients(data||[]);
-    setNotice((data||[]).length+" destinataire(s) WhatsApp trouvé(s).");
-  };
-
-  const saveWhatsAppCampaign=async()=>{
-    if(!waTitle.trim()||!waMessage.trim()){setNotice("Ajoute un titre et un message.");return;}
-    const supabase=createClient();
-    const {data:auth}=await supabase.auth.getUser();
-    const {error}=await supabase.from("whatsapp_campaigns").insert({
-      title:waTitle.trim(),message:waMessage.trim(),category_id:waCategoryId||null,status:"draft",created_by:auth.user?.id||null
-    });
-    if(error){setNotice("Impossible d'enregistrer la campagne : "+error.message);return;}
-    setNotice("Campagne enregistrée. Ouvre WhatsApp pour envoyer chaque message.");
-  };
-
   const saveSettings=async(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     const supabase=createClient();
@@ -215,15 +196,6 @@ export default function AdminPage() {
         <div className="field full"><label>Message</label><textarea value={inAppMessage} onChange={e=>setInAppMessage(e.target.value)} placeholder="Write your notification…"/></div>
         <div className="field full"><button className="btn btn-primary" type="button" onClick={sendInAppNotification}>Send in-app notification</button></div>
       </div>
-
-      <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>WhatsApp campaigns</h2><p>Préparer un message pour les clients ayant acheté dans une catégorie. L'envoi se fait dans WhatsApp, destinataire par destinataire.</p></div></div>
-      <div className="admin-form">
-        <div className="field"><label>Campaign title</label><input value={waTitle} onChange={e=>setWaTitle(e.target.value)} placeholder="New product announcement"/></div>
-        <div className="field"><label>Target category</label><select value={waCategoryId} onChange={e=>{setWaCategoryId(e.target.value);setWaRecipients([]);}}><option value="">All customers with WhatsApp</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
-        <div className="field full"><label>Message</label><textarea value={waMessage} onChange={e=>setWaMessage(e.target.value)} placeholder="Write your customer message…"/></div>
-        <div className="field full" style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="btn btn-secondary" type="button" onClick={prepareWhatsApp}>Find recipients</button><button className="btn btn-primary" type="button" onClick={saveWhatsAppCampaign}>Save campaign</button></div>
-      </div>
-      {waRecipients.length>0&&<div style={{display:"grid",gap:8,marginTop:14}}>{waRecipients.map((recipient:any)=><div className="stat-card" key={recipient.user_id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><strong>{recipient.full_name||"Customer"}</strong><small style={{display:"block"}}>{recipient.whatsapp_number}</small></div><a className="btn btn-secondary" href={"https://wa.me/"+String(recipient.whatsapp_number).replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(waMessage)} target="_blank" rel="noreferrer">Open WhatsApp</a></div>)}</div>}
 
       <div id="appearance" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Store settings</h2><p>Les paramètres seront persistés maintenant ; le redesign visuel reste pour la dernière phase.</p></div></div>
       <form className="admin-form" onSubmit={saveSettings}><div className="field"><label>Brand name</label><input value={settings.brand} onChange={e=>setSettings(v=>({...v,brand:e.target.value}))}/></div><div className="field"><label>Hero headline</label><input value={settings.hero} onChange={e=>setSettings(v=>({...v,hero:e.target.value}))}/></div><div className="field full"><label>Tagline</label><textarea value={settings.tagline} onChange={e=>setSettings(v=>({...v,tagline:e.target.value}))}/></div><div className="field full"><button className="btn btn-primary" type="submit"><Save size={15}/> Save settings</button></div></form>

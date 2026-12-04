@@ -4,9 +4,9 @@ import { SiteHeader, SiteFooter } from "@/components/site-shell";
 
 export const metadata: Metadata = {
   title: "Edit Market Pro — Premium Creative Assets",
-  description: "Discover premium templates, motion graphics, footage, sound effects and creative resources for your next project."
+  description: "Explore premium video templates, motion graphics, footage, music, sound effects and creative tools for your next project."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><SiteHeader/><main>{children}</main><SiteFooter/></body></html>;
+  return <html lang="fr"><body><SiteHeader/><main>{children}</main><SiteFooter/></body></html>;
 }

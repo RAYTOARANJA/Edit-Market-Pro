@@ -25,12 +25,8 @@ export default function LoginPage() {
     if (candidate) {
       try {
         const target = new URL(candidate, window.location.origin);
-        if (target.origin === window.location.origin) {
-          setSafeNext(target.pathname + target.search + target.hash);
-        }
-      } catch {
-        // Keep the default same-origin destination.
-      }
+        if (target.origin === window.location.origin) setSafeNext(target.pathname + target.search + target.hash);
+      } catch { /* Keep the default same-origin destination. */ }
     }
     if (params.get("mode") === "register") setMode("register");
     if (params.get("mode") === "reset") setMode("reset");
@@ -47,22 +43,19 @@ export default function LoginPage() {
         if (password !== confirmPassword) throw new Error("The passwords do not match.");
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
-        setPassword("");
-        setConfirmPassword("");
-        setMode("login");
+        setPassword(""); setConfirmPassword(""); setMode("login");
         setMessage("Your password has been updated. You can now sign in.");
       } else if (mode === "register") {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
+          email: email.trim(), password,
           options: {
-            emailRedirectTo: window.location.origin + "/auth/callback?next=/dashboard",
+            emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext),
             data: { full_name: fullName.trim(), whatsapp: whatsapp.trim() }
           }
         });
         if (error) throw error;
         if (data.session) {
-          router.replace("/dashboard");
+          router.replace(safeNext);
           router.refresh();
         } else {
           setMessage("Your account has been created. Check your email to verify your address before signing in.");
@@ -75,20 +68,14 @@ export default function LoginPage() {
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to continue. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
 
   async function oauth(provider: "google" | "apple" | "azure") {
-    setBusy(true);
-    setMessage("");
+    setBusy(true); setMessage("");
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) }
-      });
+      const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) } });
       if (error) throw error;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Social sign-in is unavailable.");
@@ -97,50 +84,30 @@ export default function LoginPage() {
   }
 
   async function resetPassword() {
-    if (!email.trim()) {
-      setMessage("Enter your email address first, then choose Forgot password.");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
+    if (!email.trim()) { setMessage("Enter your email address first, then choose Forgot password."); return; }
+    setBusy(true); setMessage("");
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/login?mode=reset")
-      });
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent("/login?mode=reset") });
       if (error) throw error;
       setMessage("If an account exists for this email, a password-reset link has been sent.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to send the reset email.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
 
   const title = mode === "login" ? "Welcome back." : mode === "register" ? "Create your account." : "Choose a new password.";
-  const description = mode === "login"
-    ? "Sign in to access your library, saved assets and account settings."
-    : mode === "register"
-      ? "Join Edit Market Pro and keep your creative purchases together."
-      : "Set a new password for your Edit Market Pro account.";
+  const description = mode === "login" ? "Sign in to access your library, saved assets and account settings." : mode === "register" ? "Join Edit Market Pro and keep your creative purchases together." : "Set a new password for your Edit Market Pro account.";
 
   return <div className="auth-wrap"><div className="auth-card">
-    <span className="eyebrow">YOUR CREATIVE SPACE</span>
-    <h1>{title}</h1>
-    <p>{description}</p>
-    {mode !== "reset" && <>
-      <div className="auth-social-actions">
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("google")}>Continue with Google</button>
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("apple")}>Continue with Apple</button>
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("azure")}>Continue with Microsoft</button>
-      </div>
-      <div className="auth-divider"><span>OR WITH EMAIL</span></div>
-    </>}
+    <span className="eyebrow">YOUR CREATIVE SPACE</span><h1>{title}</h1><p>{description}</p>
+    {mode !== "reset" && <><div className="auth-social-actions">
+      <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("google")}>Continue with Google</button>
+      <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("apple")}>Continue with Apple</button>
+      <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("azure")}>Continue with Microsoft</button>
+    </div><div className="auth-divider"><span>OR WITH EMAIL</span></div></>}
     <form onSubmit={submit}>
-      {mode === "register" && <>
-        <div className="field"><label>Full name</label><input required autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></div>
-        <div className="field"><label>WhatsApp number</label><input type="tel" autoComplete="tel" required value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} placeholder="+261 ..."/></div>
-      </>}
+      {mode === "register" && <><div className="field"><label>Full name</label><input required autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></div><div className="field"><label>WhatsApp number</label><input type="tel" autoComplete="tel" required value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} placeholder="+261 ..."/></div></>}
       {mode !== "reset" && <div className="field"><label>Email address</label><input type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></div>}
       <div className="field"><label>{mode === "reset" ? "New password" : "Password"}</label><input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} required placeholder="At least 8 characters" value={password} onChange={e=>setPassword(e.target.value)}/></div>
       {mode === "reset" && <div className="field"><label>Confirm new password</label><input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div>}
@@ -148,9 +115,7 @@ export default function LoginPage() {
     </form>
     {mode === "login" && <button type="button" className="auth-text-button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
     {message&&<p className="notice" role="status" style={{marginTop:16}}>{message}</p>}
-    {mode === "reset"
-      ? <p style={{marginTop:22}}><button type="button" className="auth-text-button" onClick={()=>{setMode("login");setMessage("");}}>Back to sign in</button></p>
-      : <p style={{marginTop:22}}>{mode === "login" ? "New to Edit Market Pro?" : "Already have an account?"} <button type="button" className="auth-text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setMessage(""); }}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>}
+    {mode === "reset" ? <p style={{marginTop:22}}><button type="button" className="auth-text-button" onClick={()=>{setMode("login");setMessage("");}}>Back to sign in</button></p> : <p style={{marginTop:22}}>{mode === "login" ? "New to Edit Market Pro?" : "Already have an account?"} <button type="button" className="auth-text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setMessage(""); }}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>}
     <p style={{fontSize:10}}><LockKeyhole size={12} style={{display:"inline",marginRight:5}}/> Your session is secured by Supabase authentication.</p>
   </div></div>;
 }

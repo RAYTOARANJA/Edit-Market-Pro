@@ -5,6 +5,7 @@ import { getPublishedProducts } from "@/lib/catalog-db";
 import AddToLibrary from "@/components/product-actions";
 import ProductPrice from "@/components/product-price";
 import ProductCard from "@/components/product-card";
+import MediaPlayer from "@/components/media-player";
 
 export const dynamic = "force-dynamic";
 export default async function ProductPage({params}:{params:Promise<{slug:string}>}) {
@@ -17,7 +18,7 @@ export default async function ProductPage({params}:{params:Promise<{slug:string}
     <div className="product-detail product-detail-artlist">
       <div className="product-visual-column">
         <Link href="/marketplace" className="text-link"><ArrowLeft size={14}/> Back to catalog</Link>
-        <div className="product-preview-frame">{product.preview ? <video src={product.preview} controls playsInline preload="metadata" className="detail-image"/> : product.image ? <img src={product.image} alt={product.title} className="detail-image"/> : <div className="detail-image"/>}<span className="preview-caption">PRODUCT PREVIEW</span></div>
+        <div className="product-preview-frame">{product.preview ? <MediaPlayer url={product.preview} title={product.title+" preview"} className="detail-image"/> : product.image ? <img src={product.image} alt={product.title} className="detail-image"/> : <div className="detail-image"/>}<span className="preview-caption">PRODUCT PREVIEW</span></div>
         <div className="detail-specs detail-specs-visual"><div className="spec"><small>SOFTWARE</small><b>{product.software}</b></div><div className="spec"><small>FILE FORMAT</small><b>{product.format}</b></div></div>
       </div>
       <div className="detail-copy detail-copy-artlist">

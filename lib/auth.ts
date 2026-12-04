@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "editmarketpronew@gmail.com").toLowerCase();
 
 export async function getCurrentUser() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
   return data.user;

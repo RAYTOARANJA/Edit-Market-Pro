@@ -26,12 +26,12 @@ export default async function ProductPage({params}:{params:Promise<{slug:string}
         <h1>{product.title}</h1>
         <div className="rating"><Star size={14} fill="currentColor"/> {product.rating.toFixed(1)} <span style={{color:"#817c88"}}> · {product.downloads.toLocaleString()} downloads</span></div>
         <p>{product.description}</p>{product.requiredPlanCode&&<p className="notice">Accès réservé aux membres {product.requiredPlanCode==="pro_plus"?"Pro+":product.requiredPlanCode==="elite"?"Elite":"Pro"} ou supérieur. Un abonnement actif est nécessaire pour télécharger ce produit.</p>}
-        <ProductPrice priceMGA={product.priceMGA} priceEUR={product.priceEUR}/>
+        {product.requiredPlanCode ? <div className="stat-card"><strong>Included with {product.requiredPlanCode==="pro_plus"?"Pro+":product.requiredPlanCode==="elite"?"Elite":"Pro"} membership</strong><p>Choose an eligible membership to unlock this download.</p><Link href="/pricing" className="btn btn-primary">View membership plans</Link></div> : <ProductPrice priceMGA={product.priceMGA} priceEUR={product.priceEUR}/>}
         {product.oldPriceEUR && <span className="product-old-price">Regular price reference: €{product.oldPriceEUR}</span>}
         <div className="product-detail-points"><span><Check size={14}/> Digital product</span><span><Check size={14}/> Product information included</span><span><Check size={14}/> Added to your library after purchase verification</span></div>
         <div className="detail-specs"><div className="spec"><small>COMPATIBILITY</small><b>{product.version}</b></div><div className="spec"><small>FILE FORMAT</small><b>{product.format}</b></div><div className="spec"><small>DELIVERY</small><b>Digital download</b></div><div className="spec"><small>LICENSE</small><b>See product terms</b></div></div>
-        <AddToLibrary slug={product.slug}/>
-        <p className="detail-security"><ShieldCheck size={13}/> Downloads unlock only after server-confirmed payment.</p>
+        {!product.requiredPlanCode&&<AddToLibrary slug={product.slug}/>}
+        <p className="detail-security"><ShieldCheck size={13}/> Downloads unlock after server-confirmed payment or an eligible active membership.</p>
       </div>
     </div>
     {related.length>0&&<section className="section related-section"><div className="section-head"><div><span className="eyebrow">KEEP EXPLORING</span><h2>More for your workflow.</h2></div><Link href="/marketplace" className="text-link">Browse all assets <ArrowRight size={15}/></Link></div><div className="product-grid">{related.map(p=><ProductCard key={p.id} product={p}/>)}</div></section>}

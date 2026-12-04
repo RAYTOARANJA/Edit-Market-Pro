@@ -24,7 +24,12 @@ export default function CheckoutPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    setSlug(new URLSearchParams(window.location.search).get("product") || "");
+    const productSlug = new URLSearchParams(window.location.search).get("product") || "";
+    setSlug(productSlug);
+    if (!productSlug) {
+      setMessage("Aucun produit n'a été sélectionné. Retourne à la marketplace pour choisir un produit.");
+      setLoading(false);
+    }
     const savedCurrency = localStorage.getItem("emp-currency");
     if (savedCurrency === "MGA" || savedCurrency === "EUR") setCurrency(savedCurrency);
   }, []);
@@ -32,6 +37,8 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!slug) return;
     const load = async () => {
+      setLoading(true);
+      setMessage("");
       const supabase = createClient();
       const { data, error } = await supabase
         .from("products")
@@ -39,7 +46,7 @@ export default function CheckoutPage() {
         .eq("slug", slug)
         .eq("status", "published")
         .maybeSingle();
-      if (error) setMessage(error.message);
+      if (error) setMessage("Impossible de charger le produit. Réessaie plus tard.");
       setProduct(data as Product | null);
       setLoading(false);
     };

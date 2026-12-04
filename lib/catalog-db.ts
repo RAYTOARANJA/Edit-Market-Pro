@@ -78,3 +78,32 @@ export async function getActiveCategoryNames(): Promise<string[]> {
   }
   return (data || []).map((row) => row.name);
 }
+
+export type HomePlan = { n:string; p:string; d:string; f:string[] };
+
+export async function getHomePlans(): Promise<HomePlan[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("plans")
+    .select("name,description,price_eur,features,is_active,sort_order")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("Unable to load membership plans:", error.message);
+    return [];
+  }
+  return (data || []).map((row:any) => ({
+    n: row.name,
+    p: new Intl.NumberFormat("en-IE", { style:"currency", currency:"EUR" }).format(Number(row.price_eur || 0)),
+    d: row.description || "Choose the access that fits your creative journey.",
+    f: Array.isArray(row.features) ? row.features : [],
+  }));
+}
+
+export async function getStorefrontSettings(): Promise<{brand:string;tagline:string;hero:string}> {
+  const fallback = { brand:"Edit Market Pro", tagline:"Discover premium creative resources for every creator.", hero:"Everything you need to make it happen." };
+  const supabase = createClient();
+  const { data, error } = await supabase.from("site_settings").select("value").eq("key","storefront").maybeSingle();
+  if (error || !data?.value) return fallback;
+  return { ...fallback, ...(data.value as Partial<typeof fallback>) };
+}

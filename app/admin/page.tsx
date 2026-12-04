@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Category = { id:string; name:string; slug:string; is_active:boolean };
 type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; is_featured:boolean };
-type Plan = { id:string; code:string; name:string; price_eur:number; price_mga:number; billing_interval:string; is_active:boolean };
+type Plan = { id:string; code:string; name:string; price_eur:number; price_mga:number; billing_interval:string; features:string[]; is_active:boolean };
 
 const emptyProduct = { title:"", slug:"", category_id:"", software:"Universal", description:"", price_eur:"", price_mga:"", thumbnail_url:"", preview_video_url:"", download_url:"", formats:"", compatibility:"", status:"draft", is_featured:false };
 
@@ -49,7 +49,7 @@ export default function AdminPage() {
     const [p,c,pl,s,o,subs]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
       supabase.from("categories").select("id,name,slug,is_active").order("sort_order"),
-      supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),
+      supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,features,is_active").order("sort_order"),
       supabase.from("site_settings").select("key,value"),
       supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50),
       supabase.from("subscriptions").select("id,user_id,plan_id,provider,provider_subscription_id,status,started_at,expires_at,cancel_at_period_end,created_at,plans(name)").order("created_at",{ascending:false}).limit(100)
@@ -126,7 +126,7 @@ export default function AdminPage() {
 
   const savePlan=async(plan:Plan)=>{
     const supabase=createClient();
-    const {error}=await supabase.from("plans").update({price_eur:plan.price_eur,price_mga:plan.price_mga,billing_interval:plan.billing_interval,is_active:plan.is_active}).eq("id",plan.id);
+    const {error}=await supabase.from("plans").update({price_eur:plan.price_eur,price_mga:plan.price_mga,billing_interval:plan.billing_interval,features:plan.features,is_active:plan.is_active}).eq("id",plan.id);
     setNotice(error?"Erreur plan : "+error.message:"Tarif du plan enregistré.");
   };
 
@@ -208,7 +208,7 @@ export default function AdminPage() {
     <aside className="dashboard-nav"><Link className="active" href="/admin"><LayoutDashboard size={15}/> Overview</Link><a href="#products"><Package size={15}/> Products</a><a href="#appearance"><Palette size={15}/> Appearance</a><a href="#plans"><Settings size={15}/> Plans</a></aside>
     <section className="dashboard-main">
       <span className="eyebrow">CONTROL CENTER</span><h1>Admin workspace.</h1><p className="muted">Gestion réelle des produits, tarifs et paramètres enregistrés dans Supabase.</p>
-      <div className="stat-grid"><div className="stat-card"><small>Products</small><strong>{products.length}</strong></div><div className="stat-card"><small>Categories</small><strong>{categories.length}</strong></div><div className="stat-card"><small>Membership plans</small><strong>{plans.length}</strong></div></div>
+      <div className="stat-grid"><div className="stat-card"><small>Products</small><strong>{products.length}</strong></div><div className="stat-card"><small>Categories</small><strong>{categories.length}</strong></div><div className="stat-card"><small>Membership plans</small><strong>{plans.length}</strong></div><div className="stat-card"><small>Orders</small><strong>{orders.length}</strong></div><div className="stat-card"><small>Subscriptions</small><strong>{subscriptions.filter((x:any)=>x.status==="active"&&(!x.expires_at||new Date(x.expires_at)>new Date())).length}</strong></div></div>
 
       <div id="categories" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Category management</h2><p>Créer, renommer et supprimer les catégories de la marketplace.</p></div></div>
       <form className="admin-form" onSubmit={saveCategory}>
@@ -246,7 +246,7 @@ export default function AdminPage() {
       <div className="admin-product-list">{products.map(p=><div className="stat-card" key={p.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}><div><strong style={{fontSize:14}}>{p.title}</strong><small style={{display:"block"}}>{p.status} · €{Number(p.price_eur).toFixed(2)} · {Number(p.price_mga).toLocaleString("fr-FR")} Ar</small></div><div style={{display:"flex",gap:8}}><button className="btn btn-secondary" onClick={()=>edit(p)}><Pencil size={14}/></button><button className="btn btn-secondary" onClick={()=>deleteProduct(p.id)}><Trash2 size={14}/></button></div></div>)}</div>
 
       <div id="plans" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Membership plans</h2><p>Les prix peuvent être modifiés ici.</p></div></div>
-      {plans.map(plan=><div className="admin-form" key={plan.id} style={{marginBottom:12}}><div className="field"><label>{plan.name} · EUR</label><input type="number" min="0" step="0.01" value={plan.price_eur} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_eur:Number(e.target.value)}:x))}/></div><div className="field"><label>{plan.name} · MGA</label><input type="number" min="0" step="1" value={plan.price_mga} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_mga:Number(e.target.value)}:x))}/></div><div className="field"><label>Billing interval</label><select value={plan.billing_interval} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,billing_interval:e.target.value}:x))}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="6_months">6 months</option><option value="yearly">Yearly</option><option value="2_years">2 years</option><option value="lifetime">Lifetime</option></select></div><div className="field"><label><input type="checkbox" checked={plan.is_active} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,is_active:e.target.checked}:x))}/> Active</label></div><div className="field full"><button className="btn btn-secondary" onClick={()=>savePlan(plan)}><Save size={14}/> Save {plan.name}</button></div></div>)}
+      {plans.map(plan=><div className="admin-form" key={plan.id} style={{marginBottom:12}}><div className="field"><label>{plan.name} · EUR</label><input type="number" min="0" step="0.01" value={plan.price_eur} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_eur:Number(e.target.value)}:x))}/></div><div className="field"><label>{plan.name} · MGA</label><input type="number" min="0" step="1" value={plan.price_mga} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_mga:Number(e.target.value)}:x))}/></div><div className="field"><label>Billing interval</label><select value={plan.billing_interval} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,billing_interval:e.target.value}:x))}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="6_months">6 months</option><option value="yearly">Yearly</option><option value="2_years">2 years</option><option value="lifetime">Lifetime</option></select></div><div className="field"><label><input type="checkbox" checked={plan.is_active} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,is_active:e.target.checked}:x))}/> Active</label></div><div className="field full"><label>Benefits shown to customers (one per line)</label><textarea rows={4} value={(plan.features||[]).join("\n")} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,features:e.target.value.split("\n").map(v=>v.trim()).filter(Boolean)}:x))} placeholder="Member product access\nPersonal library\nNew releases"/></div><div className="field full"><button className="btn btn-secondary" onClick={()=>savePlan(plan)}><Save size={14}/> Save {plan.name}</button></div></div>)}
 
       <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Customer subscriptions</h2><p>Abonnements enregistrés et leur état actuel.</p></div></div>
       {subscriptions.length ? subscriptions.map((subscription:any)=><div className="stat-card" key={subscription.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>

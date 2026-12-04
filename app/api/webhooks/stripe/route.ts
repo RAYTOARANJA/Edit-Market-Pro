@@ -34,6 +34,22 @@ export async function POST(request: Request) {
 
   const session = event?.data?.object;
 
+  if ((event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") && session?.metadata?.membership_subscription_id) {
+    const membershipId = session.metadata.membership_subscription_id;
+    try {
+      const admin = createAdminClient();
+      const now = new Date().toISOString();
+      const { error: membershipError } = await admin.from("membership_subscriptions").update({status:"expired",updated_at:now}).eq("id",membershipId).eq("status","pending");
+      if (membershipError) throw membershipError;
+      const { error: attemptError } = await admin.from("membership_payment_attempts").update({status:"failed"}).eq("membership_subscription_id",membershipId).eq("status","pending");
+      if (attemptError) throw attemptError;
+      return NextResponse.json({received:true,membership:true});
+    } catch (error) {
+      console.error("Stripe membership checkout expiration failed:",error);
+      return NextResponse.json({error:"Membership checkout expiration failed."},{status:500});
+    }
+  }
+
   if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && session?.metadata?.membership_subscription_id) {
     const membershipId = session.metadata.membership_subscription_id;
     const reference = session.metadata.membership_reference;

@@ -65,7 +65,8 @@ export default function Dashboard() {
       <Link className="active" href="/dashboard"><BookOpen size={15}/> Overview</Link>
       <a href="#library"><ShoppingBag size={15}/> My library</a>
       <a href="#wishlist"><Heart size={15}/> Wishlist</a>
-      <a href="#account"><Settings size={15}/> Account settings</a>\n      <Link href="/orders"><ShoppingBag size={15}/> Order history</Link>
+      <a href="#account"><Settings size={15}/> Account settings</a>
+      <Link href="/orders"><ShoppingBag size={15}/> Order history</Link>
     </aside>
     <section className="dashboard-main">
       <span className="eyebrow">YOUR ACCOUNT</span><h1>Your creative library.</h1>

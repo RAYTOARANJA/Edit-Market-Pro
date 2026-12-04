@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   if (!order || !item) return NextResponse.json({ error: "Order details could not be loaded." }, { status: 500 });
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-  const payload = {
+  const validDurationHours = 60;\n  const payload = {
     amount: Math.round(Number(order.total)),
     clientName: profile?.full_name || auth.user.email || "Edit Market Pro customer",
     reference: order.order_number,
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     successUrl: origin + "/payment/success?order=" + encodeURIComponent(order.order_number),
     failureUrl: origin + "/payment/failure?order=" + encodeURIComponent(order.order_number),
     notificationUrl: origin + "/api/webhooks/papi",
-    validDuration: 60,
+    validDuration: validDurationHours,
     payerEmail: order.customer_email || auth.user.email,
     ...(profile?.whatsapp_number ? { payerPhone: profile.whatsapp_number } : {}),
   };
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       admin.from("papi_payment_tokens").upsert({
         order_id: order.id,
         notification_token: notificationToken,
-        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        expires_at: new Date(Date.now() + validDurationHours * 60 * 60 * 1000).toISOString(),
       }),
       admin.from("payments").update({
         provider_reference: String(result.paymentReference || order.order_number),

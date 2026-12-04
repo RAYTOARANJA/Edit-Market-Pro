@@ -6,10 +6,10 @@ import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil
 import { createClient } from "@/lib/supabase/client";
 
 type Category = { id:string; name:string; slug:string; is_active:boolean };
-type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; is_featured:boolean };
+type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; required_plan_code:string|null; is_featured:boolean };
 type Plan = { id:string; code:string; name:string; price_eur:number; price_mga:number; billing_interval:string; features:string[]; is_active:boolean };
 
-const emptyProduct = { title:"", slug:"", category_id:"", software:"Universal", description:"", price_eur:"", price_mga:"", thumbnail_url:"", preview_video_url:"", download_url:"", formats:"", compatibility:"", status:"draft", is_featured:false };
+const emptyProduct = { title:"", slug:"", category_id:"", software:"Universal", description:"", price_eur:"", price_mga:"", thumbnail_url:"", preview_video_url:"", download_url:"", formats:"", compatibility:"", required_plan_code:"", status:"draft", is_featured:false };
 
 export default function AdminPage() {
   const [ready,setReady]=useState(false);
@@ -47,7 +47,7 @@ export default function AdminPage() {
     if(profile?.role!=="admin"){setReady(true);return;}
     setAuthorized(true);
     const [p,c,pl,s,o,subs]=await Promise.all([
-      supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
+      supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,required_plan_code,is_featured").order("created_at",{ascending:false}),
       supabase.from("categories").select("id,name,slug,is_active").order("sort_order"),
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,features,is_active").order("sort_order"),
       supabase.from("site_settings").select("key,value"),
@@ -95,14 +95,14 @@ export default function AdminPage() {
     const supabase=createClient();
     const {data:delivery}=await supabase.from("product_downloads").select("external_url").eq("product_id",product.id).eq("is_active",true).order("sort_order").limit(1).maybeSingle();
     setEditingId(product.id);
-    setForm({title:product.title,slug:product.slug,category_id:product.category_id||"",software:product.software||"Universal",description:product.description||"",price_eur:String(product.price_eur),price_mga:String(product.price_mga),thumbnail_url:product.thumbnail_url||"",preview_video_url:product.preview_video_url||"",download_url:delivery?.external_url||"",formats:(product.formats||[]).join(", "),compatibility:(product.compatibility||[]).join(", "),status:product.status,is_featured:product.is_featured});
+    setForm({title:product.title,slug:product.slug,category_id:product.category_id||"",software:product.software||"Universal",description:product.description||"",price_eur:String(product.price_eur),price_mga:String(product.price_mga),thumbnail_url:product.thumbnail_url||"",preview_video_url:product.preview_video_url||"",download_url:delivery?.external_url||"",formats:(product.formats||[]).join(", "),compatibility:(product.compatibility||[]).join(", "),required_plan_code:product.required_plan_code||"",status:product.status,is_featured:product.is_featured});
     window.scrollTo({top:0,behavior:"smooth"});
   };
 
   const saveProduct=async(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setBusy(true);setNotice("");
     const supabase=createClient();
-    const payload={title:form.title.trim(),slug:form.slug.trim().toLowerCase(),category_id:form.category_id||null,software:form.software,description:form.description,price_eur:Number(form.price_eur||0),price_mga:Number(form.price_mga||0),thumbnail_url:form.thumbnail_url||null,preview_video_url:form.preview_video_url||null,formats:form.formats.split(",").map(x=>x.trim()).filter(Boolean),compatibility:form.compatibility.split(",").map(x=>x.trim()).filter(Boolean),status:form.status,is_featured:form.is_featured};
+    const payload={title:form.title.trim(),slug:form.slug.trim().toLowerCase(),category_id:form.category_id||null,software:form.software,description:form.description,price_eur:Number(form.price_eur||0),price_mga:Number(form.price_mga||0),thumbnail_url:form.thumbnail_url||null,preview_video_url:form.preview_video_url||null,formats:form.formats.split(",").map(x=>x.trim()).filter(Boolean),compatibility:form.compatibility.split(",").map(x=>x.trim()).filter(Boolean),required_plan_code:form.required_plan_code||null,status:form.status,is_featured:form.is_featured};
     const result=editingId
       ? await supabase.from("products").update(payload).eq("id",editingId).select("id").single()
       : await supabase.from("products").insert(payload).select("id").single();
@@ -238,7 +238,7 @@ export default function AdminPage() {
         <div className="field full"><label>Direct download URL (private)</label><input type="url" value={form.download_url} onChange={e=>setField("download_url",e.target.value)} placeholder="https://…"/></div>
         <div className="field"><label>Formats (comma separated)</label><input value={form.formats} onChange={e=>setField("formats",e.target.value)} placeholder="AEP, MOGRT"/></div>
         <div className="field"><label>Compatibility (comma separated)</label><input value={form.compatibility} onChange={e=>setField("compatibility",e.target.value)} placeholder="After Effects 2022+"/></div>
-        <div className="field"><label>Status</label><select value={form.status} onChange={e=>setField("status",e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
+        <div className="field"><label>Status</label><select value={form.status} onChange={e=>setField("status",e.target.value)}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div><div className="field"><label>Membership access</label><select value={form.required_plan_code} onChange={e=>setField("required_plan_code",e.target.value)}><option value="">Individual purchase (default)</option><option value="pro">Pro members</option><option value="pro_plus">Pro+ members</option><option value="elite">Elite members</option></select><small>Higher plans include access to lower membership tiers. Individual purchase remains unchanged by default.</small></div>
         <div className="field"><label><input type="checkbox" checked={form.is_featured} onChange={e=>setField("is_featured",e.target.checked)}/> Featured product</label></div>
         <div className="field full"><button className="btn btn-primary" type="submit" disabled={busy}><Save size={15}/>{busy?"Saving…":editingId?"Update product":"Create product"}</button>{editingId&&<button type="button" className="btn btn-secondary" onClick={()=>{setEditingId(null);setForm(emptyProduct);}}>Cancel edit</button>}</div>
       </form>

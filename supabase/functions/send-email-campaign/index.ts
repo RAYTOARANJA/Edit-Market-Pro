@@ -120,6 +120,7 @@ Deno.serve(async (req: Request) => {
             subject: campaign.subject,
             htmlContent,
             ...(textContent ? { textContent } : {}),
+            params: { prenom: String(p.full_name ?? "ami(e)").split(" ")[0] },
           })),
         }),
       });

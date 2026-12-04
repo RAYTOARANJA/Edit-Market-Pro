@@ -22,6 +22,9 @@ export default function AdminPage() {
   const [waMessage,setWaMessage]=useState("");
   const [waCategoryId,setWaCategoryId]=useState("");
   const [waRecipients,setWaRecipients]=useState<any[]>([]);
+  const [inAppTitle,setInAppTitle]=useState("");
+  const [inAppMessage,setInAppMessage]=useState("");
+  const [inAppCategoryId,setInAppCategoryId]=useState("");
   const [form,setForm]=useState(emptyProduct);
   const [editingId,setEditingId]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
@@ -93,6 +96,17 @@ export default function AdminPage() {
     setNotice(error?"Erreur plan : "+error.message:"Tarif du plan enregistré.");
   };
 
+  const sendInAppNotification=async()=>{
+    if(!inAppTitle.trim()||!inAppMessage.trim()){setNotice("Ajoute un titre et un message.");return;}
+    const supabase=createClient();
+    const {data,error}=await supabase.rpc("admin_send_in_app_notification",{
+      p_title:inAppTitle.trim(),p_message:inAppMessage.trim(),p_category_id:inAppCategoryId||null
+    });
+    if(error){setNotice("Impossible d'envoyer la notification : "+error.message);return;}
+    setNotice("Notification envoyée à "+data+" client(s).");
+    setInAppTitle("");setInAppMessage("");
+  };
+
   const prepareWhatsApp=async()=>{
     const supabase=createClient();
     const {data,error}=await supabase.rpc("get_whatsapp_recipients",{p_category_id:waCategoryId||null});
@@ -158,6 +172,14 @@ export default function AdminPage() {
 
       <div id="plans" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Membership plans</h2><p>Les prix peuvent être modifiés ici.</p></div></div>
       {plans.map(plan=><div className="admin-form" key={plan.id} style={{marginBottom:12}}><div className="field"><label>{plan.name} · EUR</label><input type="number" min="0" step="0.01" value={plan.price_eur} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_eur:Number(e.target.value)}:x))}/></div><div className="field"><label>{plan.name} · MGA</label><input type="number" min="0" step="1" value={plan.price_mga} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_mga:Number(e.target.value)}:x))}/></div><div className="field"><label>Billing interval</label><select value={plan.billing_interval} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,billing_interval:e.target.value}:x))}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="6_months">6 months</option><option value="yearly">Yearly</option><option value="2_years">2 years</option><option value="lifetime">Lifetime</option></select></div><div className="field"><label><input type="checkbox" checked={plan.is_active} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,is_active:e.target.checked}:x))}/> Active</label></div><div className="field full"><button className="btn btn-secondary" onClick={()=>savePlan(plan)}><Save size={14}/> Save {plan.name}</button></div></div>)}
+
+      <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>In-app notifications</h2><p>Envoyer un message dans le tableau de bord client, à tous les clients ou à ceux ayant acheté dans une catégorie.</p></div></div>
+      <div className="admin-form">
+        <div className="field"><label>Notification title</label><input value={inAppTitle} onChange={e=>setInAppTitle(e.target.value)} placeholder="New release"/></div>
+        <div className="field"><label>Target category</label><select value={inAppCategoryId} onChange={e=>setInAppCategoryId(e.target.value)}><option value="">All customers</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
+        <div className="field full"><label>Message</label><textarea value={inAppMessage} onChange={e=>setInAppMessage(e.target.value)} placeholder="Write your notification…"/></div>
+        <div className="field full"><button className="btn btn-primary" type="button" onClick={sendInAppNotification}>Send in-app notification</button></div>
+      </div>
 
       <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>WhatsApp campaigns</h2><p>Préparer un message pour les clients ayant acheté dans une catégorie. L'envoi se fait dans WhatsApp, destinataire par destinataire.</p></div></div>
       <div className="admin-form">

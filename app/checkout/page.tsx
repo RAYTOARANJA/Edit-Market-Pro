@@ -31,7 +31,7 @@ export default function CheckoutPage(){
       setLoading(false);
     };
     load().catch(()=>{setMessage("Impossible de charger le produit.");setLoading(false);});
-  },[slug]);
+  },[]);\n\n  useEffect(()=>{\n    if(!slug)return;\n    const load=async()=>{\n      const supabase=createClient();\n      const {data,error}=await supabase.from("products").select("id,slug,title,description,price_eur,price_mga,thumbnail_url").eq("slug",slug).eq("status","published").maybeSingle();\n      if(error)setMessage(error.message);\n      setProduct(data as Product|null);\n      setLoading(false);\n    };\n    load().catch(()=>{setMessage("Impossible de charger le produit.");setLoading(false);});\n  },[slug]);
 
   async function createOrder(){
     setBusy(true);setMessage("");

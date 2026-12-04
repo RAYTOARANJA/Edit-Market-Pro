@@ -585,7 +585,8 @@ using (
 grant usage on schema public to anon, authenticated;
 grant select on public.categories, public.products, public.plans, public.site_settings to anon, authenticated;
 grant select, insert, update, delete on public.categories, public.products, public.plans to authenticated;
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
+revoke update on public.profiles from authenticated;
 grant update (full_name, whatsapp_number) on public.profiles to authenticated;
 grant select, insert, update on public.orders to authenticated;
 grant select on public.order_items, public.payments, public.subscriptions, public.downloads, public.notifications to authenticated;

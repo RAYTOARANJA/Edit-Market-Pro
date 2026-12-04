@@ -21,6 +21,7 @@ export default function AdminPage() {
   const [editingCategoryId,setEditingCategoryId]=useState<string|null>(null);
   const [plans,setPlans]=useState<Plan[]>([]);
   const [orders,setOrders]=useState<any[]>([]);
+  const [subscriptions,setSubscriptions]=useState<any[]>([]);
   const [waTitle,setWaTitle]=useState("");
   const [waMessage,setWaMessage]=useState("");
   const [waCategoryId,setWaCategoryId]=useState("");
@@ -32,7 +33,11 @@ export default function AdminPage() {
   const [editingId,setEditingId]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
-  const [settings,setSettings]=useState({brand:"Edit Market Pro",tagline:"Premium creative resources for every creator.",hero:"Make your next great thing."});
+  const [settings,setSettings]=useState<any>({
+    brand:"Edit Market Pro",tagline:"Premium creative resources for every creator.",hero:"Make your next great thing.",
+    heroVideoUrl:"",heroImageUrl:"",marketplaceBannerUrl:"",categoryBannerUrl:"",categoryVideoUrl:"",
+    collection1ImageUrl:"",collection2ImageUrl:"",collection3ImageUrl:"",softwareLogos:{},customFonts:[],headingFont:"",bodyFont:""
+  });
 
   const load=async()=>{
     const supabase=createClient();
@@ -41,19 +46,21 @@ export default function AdminPage() {
     const {data:profile}=await supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
     if(profile?.role!=="admin"){setReady(true);return;}
     setAuthorized(true);
-    const [p,c,pl,s,o]=await Promise.all([
+    const [p,c,pl,s,o,subs]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
       supabase.from("categories").select("id,name,slug,is_active").order("sort_order"),
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),
       supabase.from("site_settings").select("key,value"),
-      supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50)
+      supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50),
+      supabase.from("subscriptions").select("*").order("created_at",{ascending:false}).limit(100)
     ]);
     if(p.data)setProducts(p.data as ProductRow[]);
     if(c.data)setCategories(c.data as Category[]);
     if(pl.data)setPlans(pl.data as Plan[]);
     if(o.data)setOrders(o.data as any[]);
+    if(subs.data)setSubscriptions(subs.data as any[]);
     const saved=Object.fromEntries((s.data||[]).map((x:any)=>[x.key,x.value]));
-    if(saved.storefront) setSettings(v=>({...v,...saved.storefront}));
+    if(saved.storefront) setSettings((v:any)=>({...v,...saved.storefront,softwareLogos:{...v.softwareLogos,...(saved.storefront.softwareLogos||{})},customFonts:Array.isArray(saved.storefront.customFonts)?saved.storefront.customFonts:[]}));
     setReady(true);
   };
 
@@ -153,6 +160,35 @@ export default function AdminPage() {
     setNotice("Campagne enregistrée. Ouvre WhatsApp pour envoyer chaque message.");
   };
 
+  const uploadAsset=async(file:File,target:string)=>{
+    const extension=file.name.split(".").pop()?.toLowerCase()||"";
+    const isFont=["ttf","otf","woff","woff2"].includes(extension);
+    const isVideo=["mp4","webm"].includes(extension);
+    const maxSize=isVideo?25*1024*1024:isFont?5*1024*1024:8*1024*1024;
+    if(!["ttf","otf","woff","woff2","jpg","jpeg","png","webp","gif","svg","mp4","webm"].includes(extension)){
+      setNotice("Format non accepté. Images : JPG, PNG, WEBP, GIF, SVG. Vidéos : MP4, WEBM. Polices : TTF, OTF, WOFF, WOFF2.");return;
+    }
+    if(file.size>maxSize){setNotice("Fichier trop volumineux. Limite : "+(isVideo?"25 Mo":isFont?"5 Mo":"8 Mo")+". Pour les vidéos, préfère un lien externe.");return;}
+    setBusy(true);setNotice("");
+    try{
+      const supabase=createClient();
+      const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90);
+      const path=(isFont?"fonts":isVideo?"videos":"images")+"/"+Date.now()+"-"+crypto.randomUUID()+"-"+safeName;
+      const {error}=await supabase.storage.from("site-media").upload(path,file,{cacheControl:"31536000",upsert:false,contentType:file.type||"application/octet-stream"});
+      if(error)throw error;
+      const {data}=supabase.storage.from("site-media").getPublicUrl(path);
+      if(target==="product-thumbnail")setField("thumbnail_url",data.publicUrl);
+      else if(target==="product-video")setField("preview_video_url",data.publicUrl);
+      else if(target.startsWith("logo:"))setSettings((v:any)=>({...v,softwareLogos:{...(v.softwareLogos||{}),[target.slice(5)]:data.publicUrl}}));
+      else if(target==="font"){
+        const fontName=file.name.replace(/\.(ttf|otf|woff2?)$/i,"").replace(/[-_]+/g," ").trim();
+        setSettings((v:any)=>({...v,customFonts:[...(v.customFonts||[]),{name:fontName,url:data.publicUrl,format:extension}]}));
+      }else setSettings((v:any)=>({...v,[target]:data.publicUrl}));
+      setNotice("Fichier importé. Enregistre ensuite les paramètres pour conserver les changements.");
+    }catch(error){setNotice("Import impossible : "+(error instanceof Error?error.message:"erreur inconnue"));}
+    finally{setBusy(false);}
+  };
+
   const saveSettings=async(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     const supabase=createClient();
@@ -193,8 +229,8 @@ export default function AdminPage() {
         <div className="field full"><label>Description</label><textarea value={form.description} onChange={e=>setField("description",e.target.value)}/></div>
         <div className="field"><label>Price EUR</label><input type="number" min="0" step="0.01" required value={form.price_eur} onChange={e=>setField("price_eur",e.target.value)}/></div>
         <div className="field"><label>Price MGA</label><input type="number" min="0" step="1" required value={form.price_mga} onChange={e=>setField("price_mga",e.target.value)}/></div>
-        <div className="field"><label>Thumbnail URL</label><input type="url" value={form.thumbnail_url} onChange={e=>setField("thumbnail_url",e.target.value)}/></div>
-        <div className="field"><label>Preview video URL</label><input type="url" value={form.preview_video_url} onChange={e=>setField("preview_video_url",e.target.value)}/></div>
+        <div className="field"><label>Thumbnail image URL</label><input type="url" value={form.thumbnail_url} onChange={e=>setField("thumbnail_url",e.target.value)} placeholder="https://…"/><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"product-thumbnail")}/><small>Colle une URL ou importe une image (8 Mo max).</small></div>
+        <div className="field"><label>Preview video URL</label><input type="url" value={form.preview_video_url} onChange={e=>setField("preview_video_url",e.target.value)} placeholder="YouTube, Vimeo ou lien MP4/WEBM"/><input type="file" accept="video/mp4,video/webm" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"product-video")}/><small>Colle un lien externe ou importe une courte vidéo (25 Mo max).</small></div>
         <div className="field full"><label>Direct download URL (private)</label><input type="url" value={form.download_url} onChange={e=>setField("download_url",e.target.value)} placeholder="https://…"/></div>
         <div className="field"><label>Formats (comma separated)</label><input value={form.formats} onChange={e=>setField("formats",e.target.value)} placeholder="AEP, MOGRT"/></div>
         <div className="field"><label>Compatibility (comma separated)</label><input value={form.compatibility} onChange={e=>setField("compatibility",e.target.value)} placeholder="After Effects 2022+"/></div>
@@ -207,6 +243,14 @@ export default function AdminPage() {
 
       <div id="plans" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Membership plans</h2><p>Les prix peuvent être modifiés ici.</p></div></div>
       {plans.map(plan=><div className="admin-form" key={plan.id} style={{marginBottom:12}}><div className="field"><label>{plan.name} · EUR</label><input type="number" min="0" step="0.01" value={plan.price_eur} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_eur:Number(e.target.value)}:x))}/></div><div className="field"><label>{plan.name} · MGA</label><input type="number" min="0" step="1" value={plan.price_mga} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,price_mga:Number(e.target.value)}:x))}/></div><div className="field"><label>Billing interval</label><select value={plan.billing_interval} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,billing_interval:e.target.value}:x))}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="6_months">6 months</option><option value="yearly">Yearly</option><option value="2_years">2 years</option><option value="lifetime">Lifetime</option></select></div><div className="field"><label><input type="checkbox" checked={plan.is_active} onChange={e=>setPlans(rows=>rows.map(x=>x.id===plan.id?{...x,is_active:e.target.checked}:x))}/> Active</label></div><div className="field full"><button className="btn btn-secondary" onClick={()=>savePlan(plan)}><Save size={14}/> Save {plan.name}</button></div></div>)}
+
+      <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Customer subscriptions</h2><p>Abonnements enregistrés et leur état actuel.</p></div></div>
+      {subscriptions.length ? subscriptions.map((subscription:any)=><div className="stat-card" key={subscription.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>
+        <div><strong>{subscription.plan_name||subscription.plan_id||"Membership"}</strong><small style={{display:"block"}}>{subscription.customer_email||subscription.user_email||subscription.user_id||"Client"} · {subscription.status||"unknown"}</small><small>{subscription.current_period_end||subscription.ends_at||subscription.created_at||""}</small></div>
+        <select aria-label="Subscription status" value={subscription.status||"pending"} onChange={async e=>{const status=e.target.value;const supabase=createClient();const {error}=await supabase.from("subscriptions").update({status}).eq("id",subscription.id);if(error){setNotice("Impossible de modifier l'abonnement : "+error.message);return;}setSubscriptions(rows=>rows.map(x=>x.id===subscription.id?{...x,status}:x));setNotice("État de l'abonnement mis à jour.");}}>
+          <option value="pending">Pending</option><option value="active">Active</option><option value="past_due">Past due</option><option value="cancelled">Cancelled</option><option value="canceled">Canceled</option><option value="expired">Expired</option>
+        </select>
+      </div>) : <p className="muted">Aucun abonnement enregistré pour le moment.</p>}
 
       <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>In-app notifications</h2><p>Envoyer un message dans le tableau de bord client, à tous les clients ou à ceux ayant acheté dans une catégorie.</p></div></div>
       <div className="admin-form">
@@ -226,7 +270,26 @@ export default function AdminPage() {
       {waRecipients.length>0&&<div style={{display:"grid",gap:8,marginTop:14}}>{waRecipients.map((recipient:any)=><div className="stat-card" key={recipient.user_id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><strong>{recipient.full_name||"Customer"}</strong><small style={{display:"block"}}>{recipient.whatsapp_number}</small></div><a className="btn btn-secondary" href={"https://wa.me/"+String(recipient.whatsapp_number).replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(waMessage)} target="_blank" rel="noreferrer">Open WhatsApp</a></div>)}</div>}
 
       <div id="appearance" className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Store settings</h2><p>Les paramètres seront persistés maintenant ; le redesign visuel reste pour la dernière phase.</p></div></div>
-      <form className="admin-form" onSubmit={saveSettings}><div className="field"><label>Brand name</label><input value={settings.brand} onChange={e=>setSettings(v=>({...v,brand:e.target.value}))}/></div><div className="field"><label>Hero headline</label><input value={settings.hero} onChange={e=>setSettings(v=>({...v,hero:e.target.value}))}/></div><div className="field full"><label>Tagline</label><textarea value={settings.tagline} onChange={e=>setSettings(v=>({...v,tagline:e.target.value}))}/></div><div className="field full"><button className="btn btn-primary" type="submit"><Save size={15}/> Save settings</button></div></form>
+      <form className="admin-form" onSubmit={saveSettings}>
+        <div className="field"><label>Brand name</label><input value={settings.brand} onChange={e=>setSettings((v:any)=>({...v,brand:e.target.value}))}/></div>
+        <div className="field"><label>Hero headline</label><input value={settings.hero} onChange={e=>setSettings((v:any)=>({...v,hero:e.target.value}))}/></div>
+        <div className="field full"><label>Tagline</label><textarea value={settings.tagline} onChange={e=>setSettings((v:any)=>({...v,tagline:e.target.value}))}/></div>
+        <div className="field"><label>Accueil — vidéo d'arrière-plan (URL)</label><input type="url" value={settings.heroVideoUrl||""} onChange={e=>setSettings((v:any)=>({...v,heroVideoUrl:e.target.value}))} placeholder="Lien MP4/WEBM, YouTube ou Vimeo"/><input type="file" accept="video/mp4,video/webm" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"heroVideoUrl")}/></div>
+        <div className="field"><label>Accueil — image de remplacement (URL)</label><input type="url" value={settings.heroImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,heroImageUrl:e.target.value}))} placeholder="https://…"/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"heroImageUrl")}/></div>
+        <div className="field"><label>Bannière marketplace (URL)</label><input type="url" value={settings.marketplaceBannerUrl||""} onChange={e=>setSettings((v:any)=>({...v,marketplaceBannerUrl:e.target.value}))} placeholder="https://…"/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"marketplaceBannerUrl")}/></div>
+        <div className="field"><label>Bannière des catégories (URL)</label><input type="url" value={settings.categoryBannerUrl||""} onChange={e=>setSettings((v:any)=>({...v,categoryBannerUrl:e.target.value}))} placeholder="https://…"/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"categoryBannerUrl")}/></div>
+        <div className="field"><label>Vidéo des catégories (URL)</label><input type="url" value={settings.categoryVideoUrl||""} onChange={e=>setSettings((v:any)=>({...v,categoryVideoUrl:e.target.value}))} placeholder="YouTube, Vimeo ou MP4/WEBM"/><input type="file" accept="video/mp4,video/webm" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"categoryVideoUrl")}/></div>
+        <div className="field"><label>Image collection 1 (URL)</label><input type="url" value={settings.collection1ImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,collection1ImageUrl:e.target.value}))}/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"collection1ImageUrl")}/></div>
+        <div className="field"><label>Image collection 2 (URL)</label><input type="url" value={settings.collection2ImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,collection2ImageUrl:e.target.value}))}/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"collection2ImageUrl")}/></div>
+        <div className="field"><label>Image collection 3 (URL)</label><input type="url" value={settings.collection3ImageUrl||""} onChange={e=>setSettings((v:any)=>({...v,collection3ImageUrl:e.target.value}))}/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"collection3ImageUrl")}/></div>
+        <div className="field full"><strong>Logos des logiciels</strong><small>Pour chaque logiciel, colle une URL d'image ou importe un petit logo.</small></div>
+        {["After Effects","Premiere Pro","DaVinci Resolve","Final Cut Pro","Photoshop","Cinema 4D"].map(name=><div className="field" key={name}><label>{name} — logo URL</label><input type="url" value={settings.softwareLogos?.[name]||""} onChange={e=>setSettings((v:any)=>({...v,softwareLogos:{...(v.softwareLogos||{}),[name]:e.target.value}}))} placeholder="https://…"/><input type="file" accept="image/*" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"logo:"+name)}/></div>)}
+        <div className="field full"><strong>Polices personnalisées</strong><small>Importe TTF, OTF, WOFF ou WOFF2 (5 Mo maximum par police).</small><input type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" onChange={e=>e.target.files?.[0]&&uploadAsset(e.target.files[0],"font")}/></div>
+        {(settings.customFonts||[]).map((font:any,index:number)=><div className="field" key={font.url}><label>{font.name} ({font.format})</label><div style={{display:"flex",gap:8,alignItems:"center"}}><span>{font.url}</span><button className="btn btn-secondary" type="button" onClick={()=>setSettings((v:any)=>({...v,customFonts:v.customFonts.filter((_:any,i:number)=>i!==index)}))}>Remove</button></div></div>)}
+        <div className="field"><label>Police des titres</label><select value={settings.headingFont||""} onChange={e=>setSettings((v:any)=>({...v,headingFont:e.target.value}))}><option value="">Police par défaut</option>{(settings.customFonts||[]).map((font:any)=><option key={font.url} value={font.name}>{font.name}</option>)}</select></div>
+        <div className="field"><label>Police du texte</label><select value={settings.bodyFont||""} onChange={e=>setSettings((v:any)=>({...v,bodyFont:e.target.value}))}><option value="">Police par défaut</option>{(settings.customFonts||[]).map((font:any)=><option key={font.url} value={font.name}>{font.name}</option>)}</select></div>
+        <div className="field full"><button className="btn btn-primary" type="submit"><Save size={15}/> Save all settings and media</button></div>
+      </form>
       {notice&&<p className="notice" role="status" style={{marginTop:16}}>{notice}</p>}
       <button className="btn btn-secondary" style={{marginTop:18}} onClick={()=>load()}><RefreshCw size={14}/> Refresh data</button>
     </section>

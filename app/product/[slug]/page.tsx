@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ShieldCheck, Star, Check } from "lucide-react";
-import { products } from "@/lib/catalog";
+import { getPublishedProductBySlug } from "@/lib/catalog-db";
 import AddToLibrary from "@/components/product-actions";
 import ProductPrice from "@/components/product-price";
 import ProductCard from "@/components/product-card";
 
-export function generateStaticParams(){ return products.map(p=>({slug:p.slug})); }
+export const dynamic = "force-dynamic";
 export default function ProductPage({params}:{params:{slug:string}}) {
   const product=products.find(p=>p.slug===params.slug);
   if(!product) notFound();
-  const related=products.filter(p=>p.slug!==product.slug && (p.category===product.category || p.software===product.software)).slice(0,4);
+  const related=[];
   return <>
     <div className="product-detail product-detail-artlist">
       <div className="product-visual-column">

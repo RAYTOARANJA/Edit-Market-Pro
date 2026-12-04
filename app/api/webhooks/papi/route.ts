@@ -64,6 +64,7 @@ export async function POST(request: Request) {
       }).eq("id", membershipAttempt.id);
       if (attemptUpdateError) throw attemptUpdateError;
       if (membershipAttempt.membership_subscription_id) {
+        if (paid) await admin.from("membership_subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",membershipAttempt.user_id).eq("status","active").neq("id",membershipAttempt.membership_subscription_id);
         let periodEnd: Date | null = null;
         if (paid) {
           const { data: plan } = await admin.from("plans").select("billing_interval").eq("id", membershipAttempt.plan_id).maybeSingle();

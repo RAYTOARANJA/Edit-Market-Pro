@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createUserClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cancelPreviousMemberships } from "@/lib/subscriptions-server";
 
 export const runtime = "nodejs";
 
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
   const reference = "EMP-MEM-" + randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
 
   if (plan.code === "free" || amount === 0) {
-    await admin.from("subscriptions").update({status:"expired",updated_at:now.toISOString()}).eq("user_id",auth.user.id).eq("status","active");
+    try { await cancelPreviousMemberships(admin, auth.user.id, null); } catch (error) { return NextResponse.json({error:error instanceof Error?error.message:"Could not replace the current membership."},{status:502}); }
     const { error } = await admin.from("subscriptions").insert({
       user_id: auth.user.id, plan_id: plan.id, provider: "manual", currency, checkout_reference: reference,
       status: "active", started_at: now.toISOString(), expires_at: end?.toISOString() || null,

@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
   let providerResponse: any;
   try {
-    const response = await fetch("https://app.papi.mg/engine/api/payment-links", {
+    const response = await fetch("https://app.papi.mg/dashboard/api/payment-links", {
       method: "POST",
       headers: { "Content-Type": "application/json", Token: apiKey },
       body: JSON.stringify(payload),

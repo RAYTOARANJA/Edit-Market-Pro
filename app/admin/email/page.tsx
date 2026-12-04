@@ -79,7 +79,15 @@ export default function EmailMarketingPage() {
     return data.id as string;
   };
 
-  const showCampaignLogs = async (campaignId: string) => {\n    if (expandedCampaign === campaignId) { setExpandedCampaign(null); return; }\n    const supabase = createClient();\n    const { data, error } = await supabase.from("email_campaign_recipients").select("id,email,recipient_name,status,error_message,sent_at,brevo_message_id").eq("campaign_id", campaignId).order("created_at", { ascending: true });\n    if (error) { setNotice("Impossible de charger les détails : " + error.message); return; }\n    setRecipientLogs((data ?? []) as RecipientLog[]);\n    setExpandedCampaign(campaignId);\n  };\n\n  const sendCampaign = async (campaignId: string) => {
+  const showCampaignLogs = async (campaignId: string) => {
+    if (expandedCampaign === campaignId) { setExpandedCampaign(null); return; }
+    const supabase = createClient();\n    const { data, error } = await supabase.from("email_campaign_recipients").select("id,email,recipient_name,status,error_message,sent_at,brevo_message_id").eq("campaign_id", campaignId).order("created_at", { ascending: true } );
+    if (error) { setNotice("Impossible de charger les détails : " + error.message); return; }
+    setRecipientLogs((data ?? []) as RecipientLog[] );
+    setExpandedCampaign(campaignId);
+  };
+
+  const sendCampaign = async (campaignId: string) => {
     if (!window.confirm("Confirmer l’envoi de cette campagne aux destinataires ayant accepté les emails marketing ?")) return;
     setBusy(true); setNotice("Envoi en cours… Ne ferme pas cette page.");
     const supabase = createClient();

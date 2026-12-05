@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil, RefreshCw, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { ADMIN_EMAIL } from "@/lib/admin-config";
 
 type Category = { id:string; name:string; slug:string; is_active:boolean };
 type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; is_featured:boolean };

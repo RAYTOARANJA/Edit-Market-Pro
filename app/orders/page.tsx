@@ -20,7 +20,7 @@ export default async function OrdersPage() {
         <p style={{margin:"12px 0"}}>Status: <strong>{order.status}</strong></p>
         {(order.order_items||[]).map((item:any,index:number)=><p key={index} style={{fontSize:13}}>{item.product_title} × {item.quantity}</p>)}
         <small>{(order.payments||[]).map((payment:any)=>payment.provider+" · "+payment.status).join(" / ")}</small>
-        {order.status==="paid" && <div style={{marginTop:14}}><Link className="btn btn-secondary" href="/downloads">View available downloads</Link></div>}
+        {order.status==="paid" && <div style={{marginTop:14,display:"flex",gap:10,flexWrap:"wrap"}}><Link className="btn btn-secondary" href={`/api/admin/orders/${order.id}/receipt`} prefetch={false}>Télécharger le reçu</Link><Link className="btn btn-secondary" href="/downloads">View available downloads</Link></div>}
       </article>)}
     </div> : <div className="notice">You do not have any orders yet. <Link href="/marketplace">Explore the marketplace</Link>.</div>}
   </div>;

@@ -75,10 +75,14 @@ export async function POST(request: Request) {
       admin.from("payments").select("id,status,amount,currency").eq("order_id", order.id).eq("provider", "papi").maybeSingle(),
     ]);
 
-    if (!tokenRow || !payment || tokenRow.notification_token !== token) {
+    const storedToken = tokenRow?.notification_token;
+    const storedTokenBytes = typeof storedToken === "string" ? Buffer.from(storedToken, "utf8") : null;
+    const receivedTokenBytes = Buffer.from(token, "utf8");
+    if (!payment || !storedTokenBytes || storedTokenBytes.length !== receivedTokenBytes.length ||
+        !timingSafeEqual(storedTokenBytes, receivedTokenBytes)) {
       return NextResponse.json({ error: "Notification token verification failed." }, { status: 401 });
     }
-    if (tokenRow.expires_at && new Date(tokenRow.expires_at).getTime() < Date.now()) {
+    if (tokenRow?.expires_at && new Date(tokenRow.expires_at).getTime() < Date.now()) {
       return NextResponse.json({ error: "Notification token expired." }, { status: 401 });
     }
     if (notification.currency !== "MGA" || payment.currency !== "MGA" ||

@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "editmarketpronew@gmail.com").trim().toLowerCase();
+import { ADMIN_EMAIL } from "@/lib/admin-config";
 
 export async function getCurrentUser() {
   const supabase = await createClient();

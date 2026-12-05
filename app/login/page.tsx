@@ -18,23 +18,54 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const candidate = params.get("next");
-    if (candidate) {
+    let active = true;
+
+    const checkExistingSession = async () => {
       try {
-        const target = new URL(candidate, window.location.origin);
-        if (target.origin === window.location.origin) {
-          setSafeNext(target.pathname + target.search + target.hash);
+        const params = new URLSearchParams(window.location.search);
+        const candidate = params.get("next");
+        let destination = "/dashboard";
+        if (candidate) {
+          try {
+            const target = new URL(candidate, window.location.origin);
+            if (target.origin === window.location.origin) destination = target.pathname + target.search + target.hash;
+          } catch { /* Keep the safe default destination. */ }
         }
+        if (params.get("mode") === "register") setMode("register");
+        if (params.get("mode") === "reset") setMode("reset");
+
+        const supabase = createClient();
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (!active) return;
+        if (error || !user) {
+          setSafeNext(destination);
+          setCheckingSession(false);
+          return;
+        }
+
+        const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+        if (!active) return;
+        if (destination === "/dashboard" && user.email?.trim().toLowerCase() === "editmarketpronew@gmail.com" && profile?.role === "admin") {
+          destination = "/admin";
+        }
+        router.replace(destination);
+        router.refresh();
       } catch {
-        // Keep the default same-origin destination.
+        if (active) setCheckingSession(false);
       }
-    }
-    if (params.get("mode") === "register") setMode("register");
-    if (params.get("mode") === "reset") setMode("reset");
-  }, []);
+    };
+
+    void checkExistingSession();
+    const onPageShow = () => { void checkExistingSession(); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -123,6 +154,8 @@ export default function LoginPage() {
     : mode === "register"
       ? "Join Edit Market Pro and keep your creative purchases together."
       : "Set a new password for your Edit Market Pro account.";
+
+  if (checkingSession) return <div className="auth-wrap"><div className="auth-card"><p className="notice">Checking your session…</p></div></div>;
 
   return <div className="auth-wrap"><div className="auth-card">
     <span className="eyebrow">YOUR CREATIVE SPACE</span>

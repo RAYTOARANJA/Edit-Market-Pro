@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendOrderConfirmationEmail } from "@/lib/order-email";
 
 export const runtime = "nodejs";
 
@@ -79,13 +80,14 @@ export async function POST(request:Request){
   if(payment.currency!=="EUR"||session.currency!=="eur"||Number(session.amount_total)!==Math.round(Number(payment.amount)*100)||session.mode!=="payment"||session.metadata?.order_id!==orderId){
    return NextResponse.json({error:"Stripe amount, currency or order metadata mismatch."},{status:400});
   }
-  if(payment.status==="succeeded"&&paid)return NextResponse.json({received:true,duplicate:true});
+  if(payment.status==="succeeded"&&paid){await sendOrderConfirmationEmail(orderId);return NextResponse.json({received:true,duplicate:true});}
   const now=new Date().toISOString();
   const providerPayload={...(payment.provider_payload||{}),checkout_session_id:sessionId,...(typeof session.payment_intent==="string"?{payment_intent_id:session.payment_intent}:{})};
   const {error:paymentError}=await admin.from("payments").update({status:paid?"succeeded":"failed",paid_at:paid?now:null,provider_payload:providerPayload}).eq("id",payment.id);
   if(paymentError)throw paymentError;
   const {error:orderError}=await admin.from("orders").update({status:paid?"paid":"failed",paid_at:paid?now:null,updated_at:now}).eq("id",orderId);
   if(orderError)throw orderError;
+  if(paid)await sendOrderConfirmationEmail(orderId);
   return NextResponse.json({received:true});
  }catch(error){
   console.error("Stripe webhook processing failed:",error);

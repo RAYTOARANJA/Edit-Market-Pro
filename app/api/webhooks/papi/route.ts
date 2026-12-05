@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendOrderConfirmationEmail } from "@/lib/order-email";
 
 export const runtime = "nodejs";
 
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
     }
 
     if (payment.status === "succeeded" && order.status === "paid") {
+      await sendOrderConfirmationEmail(order.id);
       return NextResponse.json({ received: true, duplicate: true });
     }
 
@@ -118,6 +120,7 @@ export async function POST(request: Request) {
       paid_at: paid ? now : null,
     }).eq("id", order.id);
     if (orderUpdateError) throw orderUpdateError;
+    if (paid) await sendOrderConfirmationEmail(order.id);
 
     return NextResponse.json({ received: true });
   } catch (error) {

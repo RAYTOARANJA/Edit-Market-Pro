@@ -1,5 +1,5 @@
--- Remove download audit rows together with their parent order.
--- The pending-order cleanup only deletes unpaid orders older than seven days.
+-- A purged order must not leave an orphaned download record.
+-- The seven-day purge only targets pending orders; paid orders are not selected.
 alter table public.downloads
   drop constraint if exists downloads_order_id_fkey;
 

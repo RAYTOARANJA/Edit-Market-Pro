@@ -39,7 +39,7 @@ export default function AdminPage() {
     const {data:auth}=await supabase.auth.getUser();
     if(!auth.user){setReady(true);return;}
     const {data:profile}=await supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
-    if(profile?.role!=="admin" || auth.user.email?.trim().toLowerCase() !== "editmarketpronew@gmail.com"){setReady(true);return;}
+    if(profile?.role!=="admin" || auth.user.email?.trim().toLowerCase() !== "editmarketpronew@gmail.com" || !auth.user.email_confirmed_at){setReady(true);return;}
     setAuthorized(true);
     const [p,c,pl,s,o]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),

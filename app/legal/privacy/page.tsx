@@ -1,12 +1,10 @@
 import ContentPage from "@/components/content-page";
-
-export const metadata = { title: "Privacy Policy | Edit Market Pro" };
-
-export default function PrivacyPage() {
-  return <ContentPage eyebrow="LEGAL" title="Privacy Policy" description="A summary of the account and marketplace information used to operate Edit Market Pro." sections={[
-    { title: "Information you provide", body: "The platform may process your name, email address, WhatsApp number, country, preferred currency and information you submit when contacting support." },
-    { title: "Account, order and security data", body: "The platform processes account identifiers, product preferences, wishlist entries, order records, download records and security/session information needed to provide marketplace services." },
-    { title: "Service providers", body: "Supabase is used for authentication, database and file storage services. Payment providers may receive information required to process a transaction when payment integrations are enabled." },
-    { title: "Your requests", body: "For questions or privacy requests, contact editmarketpronew@gmail.com. Do not email passwords or payment card details." }
-  ]} />;
-}
+export const metadata={title:"Politique de confidentialité | Edit Market Pro"};
+export default function PrivacyPage(){return <ContentPage legalReview eyebrow="DONNÉES PERSONNELLES" title="Politique de confidentialité" description="Utilisation des données nécessaires au compte, aux commandes et au support." sections={[
+{title:"Responsable du traitement",body:"Le responsable est l’entité qui exploite Edit Market Pro. Son identité légale et son adresse doivent être complétées avant lancement. Contact : editmarketpronew@gmail.com."},
+{title:"Données traitées",body:"Selon votre utilisation, la plateforme traite votre e-mail, nom, numéro WhatsApp, pays, devise préférée, identifiant de compte, favoris, commandes, références et statuts de paiement (pas les données complètes de carte), téléchargements et échanges avec l’assistance."},
+{title:"Finalités",body:"Ces données servent à créer et sécuriser votre compte, traiter les commandes, confirmer les paiements, fournir les téléchargements, prévenir les abus et répondre aux demandes. Les messages marketing sont envoyés selon vos choix de consentement."},
+{title:"Prestataires",body:"Supabase fournit l’authentification, la base de données et le stockage. Stripe et PAPI traitent les paiements choisis. Brevo peut envoyer des e-mails. Les services tiers hébergeant les fichiers appliquent leurs propres politiques."},
+{title:"Conservation, sécurité et droits",body:"Les données sont conservées le temps nécessaire à la gestion du compte, des commandes, des obligations légales et des contestations. Selon la loi applicable, vous pouvez demander accès, rectification, effacement, limitation ou opposition et retirer votre consentement marketing en écrivant à editmarketpronew@gmail.com. Certaines pièces doivent parfois être conservées."},
+{title:"Transferts internationaux",body:"Certains prestataires peuvent traiter des données hors de votre pays. Les garanties applicables doivent être confirmées avec les prestataires et un juriste avant lancement."}
+]}/>;}

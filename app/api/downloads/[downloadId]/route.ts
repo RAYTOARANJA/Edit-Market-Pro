@@ -44,8 +44,8 @@ export async function GET(
     } catch {
       return NextResponse.json({ error: "The administrator has configured an invalid download URL." }, { status: 500 });
     }
-    if (target.protocol !== "https:" && target.protocol !== "http:") {
-      return NextResponse.json({ error: "Unsupported download URL." }, { status: 500 });
+    if (target.protocol !== "https:") {
+      return NextResponse.json({ error: "Only HTTPS download URLs are supported." }, { status: 500 });
     }
     const { error: recordError } = await supabase.rpc("record_product_download", { p_download_id: downloadId });
     if (recordError) return NextResponse.json({ error: "Unable to record the download." }, { status: 500 });

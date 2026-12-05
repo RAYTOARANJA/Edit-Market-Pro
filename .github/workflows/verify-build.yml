@@ -2,7 +2,7 @@ name: Verify Vercel build
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/stabilisation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -11,18 +11,46 @@ concurrency:
   group: verify-build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: true
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
+      - name: Generate and commit lockfile if missing
+        id: lockfile
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Commit generated lockfile
+        if: steps.lockfile.outputs.generated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: generate npm lockfile"
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Run production build

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient as createUserClient } from "@/lib/supabase/server";
+import { ADMIN_EMAIL } from "@/lib/admin-config";
 
 export const runtime = "nodejs";
 
@@ -37,18 +38,22 @@ function makePdf(lines: string[]) {
 export async function GET(_request: Request, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   const userClient = await createUserClient();
-  const { data: auth } = await userClient.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const { data: auth, error: authError } = await userClient.auth.getUser();
+  if (authError || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-  const { data: profile } = await userClient.from("profiles").select("role").eq("id", auth.user.id).maybeSingle();
-  const verifiedAdmin = auth.user.email?.toLowerCase() === "editmarketpronew@gmail.com" && Boolean(auth.user.email_confirmed_at);
-  if (profile?.role !== "admin" || !verifiedAdmin) {
-    return NextResponse.json({ error: "Verified administrator access required." }, { status: 403 });
-  }
-  const { data: order, error } = await userClient.from("orders")
+  const { data: profile, error: profileError } = await userClient.from("profiles")
+    .select("role").eq("id", auth.user.id).maybeSingle();
+  if (profileError) return NextResponse.json({ error: "Unable to verify account permissions." }, { status: 500 });
+
+  const verifiedAdmin = auth.user.email?.trim().toLowerCase() === ADMIN_EMAIL &&
+    Boolean(auth.user.email_confirmed_at) && profile?.role === "admin";
+
+  let orderQuery = userClient.from("orders")
     .select("id,order_number,status,currency,subtotal,total,customer_email,created_at,paid_at,user_id")
-    .eq("id", orderId)
-    .maybeSingle();
+    .eq("id", orderId);
+  if (!verifiedAdmin) orderQuery = orderQuery.eq("user_id", auth.user.id);
+
+  const { data: order, error } = await orderQuery.maybeSingle();
   if (error || !order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
   if (order.status !== "paid" || !order.paid_at) {
     return NextResponse.json({ error: "A receipt is available only for a confirmed paid order." }, { status: 409 });

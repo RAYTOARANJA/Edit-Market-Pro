@@ -34,7 +34,7 @@ The old `0001_*` and `0002_*` scripts have been moved to `supabase/legacy/` beca
 
 ## Authentication
 
-Email/password registration, sign-in and password recovery are implemented. Google, Apple and Microsoft buttons require the corresponding OAuth providers and credentials to be enabled in Supabase Auth.
+Only Google OAuth and email/password registration, sign-in and password recovery are offered. Gmail users can use the Google button or enter their Gmail address in the email/password form. Apple, Microsoft, Facebook, GitHub, Discord and phone sign-in are not offered.
 
 The single administrator email is `editmarketpronew@gmail.com`. The database trigger grants the admin role only when Supabase confirms that email address. Customer profile updates are restricted to contact fields; customers cannot update their own role.
 

@@ -42,7 +42,7 @@ export async function middleware(request: NextRequest) {
       return redirectWithCookies(login);
     }
 
-    const emailIsAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
+    const emailIsAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL && Boolean(user.email_confirmed_at);
     const { data: profile, error: profileError } = await supabase
       .from("profiles").select("role").eq("id", user.id).maybeSingle();
 

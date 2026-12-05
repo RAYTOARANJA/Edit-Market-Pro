@@ -21,6 +21,10 @@ export default function AdminPage() {
   const [editingCategoryId,setEditingCategoryId]=useState<string|null>(null);
   const [plans,setPlans]=useState<Plan[]>([]);
   const [orders,setOrders]=useState<any[]>([]);
+  const [orderSearch,setOrderSearch]=useState("");
+  const [orderStatus,setOrderStatus]=useState("all");
+  const [orderPage,setOrderPage]=useState(1);
+  const [orderTotal,setOrderTotal]=useState(0);
   const [waTitle,setWaTitle]=useState("");
   const [waMessage,setWaMessage]=useState("");
   const [waCategoryId,setWaCategoryId]=useState("");
@@ -39,25 +43,51 @@ export default function AdminPage() {
     const {data:auth}=await supabase.auth.getUser();
     if(!auth.user){setReady(true);return;}
     const {data:profile}=await supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
-    if(profile?.role!=="admin" || auth.user.email?.trim().toLowerCase() !== "editmarketpronew@gmail.com" || !auth.user.email_confirmed_at){setReady(true);return;}
+    if(profile?.role!=="admin" || !auth.user.email_confirmed_at){setReady(true);return;}
     setAuthorized(true);
-    const [p,c,pl,s,o]=await Promise.all([
+    const [p,c,pl,s]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
       supabase.from("categories").select("id,name,slug,is_active").order("sort_order"),
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),
       supabase.from("site_settings").select("key,value"),
-      supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)").order("created_at",{ascending:false}).limit(50)
     ]);
     if(p.data)setProducts(p.data as ProductRow[]);
     if(c.data)setCategories(c.data as Category[]);
     if(pl.data)setPlans(pl.data as Plan[]);
-    if(o.data)setOrders(o.data as any[]);
     const saved=Object.fromEntries((s.data||[]).map((x:any)=>[x.key,x.value]));
     if(saved.storefront) setSettings(v=>({...v,...saved.storefront}));
     setReady(true);
   };
 
   useEffect(()=>{load().catch(()=>{setNotice("Impossible de charger les données administrateur.");setReady(true);});},[]);
+
+
+  useEffect(()=>{
+    if(!authorized)return;
+    let cancelled=false;
+    const loadOrders=async()=>{
+      const supabase=createClient();
+      let query=supabase.from("orders").select("id,order_number,status,currency,total,created_at,customer_email,payments(provider,status)",{count:"exact"}).order("created_at",{ascending:false});
+      const term=orderSearch.trim().replace(/[,%()]/g," ").slice(0,80);
+      if(term)query=query.or("order_number.ilike.%"+term+"%,customer_email.ilike.%"+term+"%");
+      if(orderStatus!=="all")query=query.eq("status",orderStatus);
+      const {data,count,error}=await query.range((orderPage-1)*10,orderPage*10-1);
+      if(cancelled)return;
+      if(error){setNotice("Impossible de rechercher les commandes : "+error.message);setOrders([]);setOrderTotal(0);return;}
+      setOrders(data||[]);setOrderTotal(count||0);
+    };
+    loadOrders().catch(()=>{if(!cancelled)setNotice("Erreur lors du chargement des commandes.");});
+    return ()=>{cancelled=true;};
+  },[authorized,orderSearch,orderStatus,orderPage]);
+
+  const markOrderRefunded=async(orderId:string)=>{
+    if(!window.confirm("Marquer cette commande comme remboursée et retirer l'accès aux téléchargements ? Cette action ne déclenche pas le remboursement d'argent chez Stripe ou PAPI."))return;
+    const response=await fetch("/api/admin/orders/"+orderId+"/refund",{method:"POST"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok){setNotice(result.error||"Impossible de mettre la commande à jour.");return;}
+    setNotice("Commande marquée comme remboursée. L'accès numérique est révoqué.");
+    await load();
+  };
 
   const saveCategory=async(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
@@ -162,7 +192,7 @@ export default function AdminPage() {
   };
 
   if(!ready)return <div className="dashboard-wrap"><p className="notice">Chargement de l'administration…</p></div>;
-  if(!authorized)return <div className="dashboard-wrap"><div className="notice">Accès administrateur non confirmé. Connecte-toi avec le compte administrateur vérifié <strong>editmarketpronew@gmail.com</strong>.</div></div>;
+  if(!authorized)return <div className="dashboard-wrap"><div className="notice">Accès administrateur non confirmé. Connecte-toi avec le compte administrateur autorisé.</div></div>;
 
   return <div className="dashboard-wrap"><div className="dashboard-grid">
     <aside className="dashboard-nav"><Link className="active" href="/admin"><LayoutDashboard size={15}/> Overview</Link><Link href="/admin/email"><Mail size={15}/> Email Marketing</Link><a href="#products"><Package size={15}/> Products</a><a href="#appearance"><Palette size={15}/> Appearance</a><a href="#plans"><Settings size={15}/> Plans</a></aside>
@@ -178,11 +208,13 @@ export default function AdminPage() {
       </form>
       <div style={{display:"grid",gap:8,marginTop:14}}>{categories.map(category=><div className="stat-card" key={category.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><strong>{category.name}</strong><small style={{display:"block"}}>/{category.slug} · {category.is_active?"Active":"Inactive"}</small></div><div style={{display:"flex",gap:8}}><button className="btn btn-secondary" type="button" onClick={()=>{setEditingCategoryId(category.id);setCategoryName(category.name);setCategorySlug(category.slug);}}><Pencil size={14}/></button><button className="btn btn-secondary" type="button" onClick={()=>deleteCategory(category.id)}><Trash2 size={14}/></button></div></div>)}</div>
 
-      <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Orders and receipts</h2><p>Historique des commandes et reçus PDF.</p></div></div>
+      <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Orders and receipts</h2><p>Recherche par numéro, adresse e-mail ou statut. 10 commandes par page.</p></div></div>
+      <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"14px 0"}}><input aria-label="Rechercher une commande" placeholder="Numéro de commande ou e-mail" value={orderSearch} onChange={e=>{setOrderSearch(e.target.value);setOrderPage(1);}}/><select aria-label="Filtrer par statut" value={orderStatus} onChange={e=>{setOrderStatus(e.target.value);setOrderPage(1);}}><option value="all">Tous les statuts</option><option value="pending">En attente</option><option value="paid">Payée</option><option value="failed">Échouée</option><option value="refunded">Remboursée</option></select></div>
       {orders.length ? orders.map(order=><div className="stat-card" key={order.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>
         <div><strong style={{fontSize:14}}>{order.order_number}</strong><small style={{display:"block"}}>{order.customer_email||"Client"} · {order.total} {order.currency} · {order.status}</small><small>{(order.payments||[]).map((p:any)=>p.provider+" / "+p.status).join(" · ")}</small></div>
-        <a className="btn btn-secondary" href={"/api/admin/orders/"+order.id+"/receipt"}>Download PDF</a>
-      </div>) : <p className="muted">Aucune commande pour le moment.</p>}
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{order.status==="paid"&&<><a className="btn btn-secondary" href={"/api/admin/orders/"+order.id+"/receipt"}>Download PDF</a><button className="btn btn-secondary" onClick={()=>markOrderRefunded(order.id)}>Marquer remboursée</button></>}</div>
+      </div>) : <p className="muted">Aucune commande pour ce filtre.</p>}
+      <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:14,marginTop:18}}><button className="btn btn-secondary" disabled={orderPage<=1} onClick={()=>setOrderPage(p=>p-1)}>Précédent</button><span>Page {orderPage} / {Math.max(1,Math.ceil(orderTotal/10))} · {orderTotal} commandes</span><button className="btn btn-secondary" disabled={orderPage>=Math.ceil(orderTotal/10)} onClick={()=>setOrderPage(p=>p+1)}>Suivant</button></div>
 
       <div id="products" className="section-head"><div><h2 style={{fontSize:22}}>Product management</h2><p>Créer et modifier les produits publiés dans la marketplace.</p></div><button className="btn btn-secondary" onClick={()=>{setForm(emptyProduct);setEditingId(null);}}><Plus size={14}/> New product</button></div>
       <form className="admin-form" onSubmit={saveProduct}>

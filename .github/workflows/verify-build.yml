@@ -2,9 +2,9 @@ name: Verify Vercel build
 
 on:
   push:
-    branches: [main, fix/stabilisation]
+    branches: [main, fix/stabilisation, feat/phase-1-launch-blockers]
   pull_request:
-    branches: [main]
+    branches: [main, fix/stabilisation]
   workflow_dispatch:
 
 concurrency:

@@ -1,11 +1,8 @@
 import ContentPage from "@/components/content-page";
-
-export const metadata = { title: "Cookies & Session Policy | Edit Market Pro" };
-
-export default function CookiesPage() {
-  return <ContentPage eyebrow="LEGAL" title="Cookies & Sessions" description="Edit Market Pro uses browser storage and authentication cookies to keep essential site features working." sections={[
-    { title: "Essential authentication", body: "Supabase authentication uses session cookies so that signed-in customers and the administrator can access protected pages securely." },
-    { title: "Preferences", body: "The site may store your selected display currency and language in local browser storage so those preferences can be restored on your next visit." },
-    { title: "Managing preferences", body: "You can clear site data from your browser settings. Clearing authentication cookies may sign you out and remove saved local preferences." }
-  ]} />;
-}
+export const metadata={title:"Politique de cookies | Edit Market Pro"};
+export default function CookiesPage(){return <ContentPage legalReview eyebrow="COOKIES" title="Cookies et stockage local" description="Informations sur les cookies et éléments stockés dans votre navigateur." sections={[
+{title:"Technologies essentielles",body:"Des cookies ou mécanismes similaires maintiennent votre session Supabase, sécurisent l’accès au compte et permettent les fonctions protégées. Sans eux, certaines fonctions ne peuvent pas fonctionner."},
+{title:"Préférences",body:"La devise et certaines préférences d’affichage peuvent être conservées dans le stockage local du navigateur."},
+{title:"Mesure d’audience",body:"Aucun outil publicitaire ou analytique non essentiel ne doit être activé sans le consentement requis par la loi applicable. La liste réelle des cookies et leurs durées devra être mise à jour après activation d’outils d’analyse."},
+{title:"Gestion",body:"Vous pouvez supprimer les cookies et données du site depuis les paramètres de votre navigateur. Cela peut vous déconnecter et réinitialiser vos préférences."}
+]}/>;}

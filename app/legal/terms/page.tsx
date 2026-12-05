@@ -1,12 +1,10 @@
 import ContentPage from "@/components/content-page";
-
-export const metadata = { title: "Terms of Service | Edit Market Pro" };
-
-export default function TermsPage() {
-  return <ContentPage eyebrow="LEGAL" title="Terms of Service" description="These terms explain the basic rules for using the Edit Market Pro website and marketplace." sections={[
-    { title: "Using the marketplace", body: "You must provide accurate account information, keep your login credentials secure and use the marketplace lawfully. You are responsible for activity carried out through your account." },
-    { title: "Digital products", body: "Product descriptions, formats, compatibility and included files are shown on the relevant product page. Review these details before placing an order. Product access is provided digitally." },
-    { title: "Account access", body: "We may restrict access where we reasonably suspect fraud, abuse, unauthorized access or a breach of these terms. Contact support if you believe an account restriction is incorrect." },
-    { title: "Contact", body: "Questions about these terms can be sent to editmarketpronew@gmail.com." }
-  ]} />;
-}
+export const metadata={title:"Conditions générales de vente | Edit Market Pro"};
+export default function TermsPage(){return <ContentPage legalReview eyebrow="CONDITIONS DE VENTE" title="Conditions générales de vente" description="Conditions applicables aux achats de produits numériques sur Edit Market Pro." sections={[
+{title:"Vendeur et contact",body:"Edit Market Pro exploite cette marketplace de produits numériques. L’identité juridique du vendeur, son adresse professionnelle, son numéro d’immatriculation et ses informations fiscales doivent être complétés avant ouverture commerciale. Contact : editmarketpronew@gmail.com."},
+{title:"Produits numériques",body:"Les produits sont des fichiers ou ressources numériques. La fiche produit précise, lorsqu’elles sont disponibles, la description, le format, la compatibilité, le prix et la licence. Le client doit vérifier ces informations avant commande."},
+{title:"Prix et paiement",body:"Les prix sont affichés en euros (EUR) pour les paiements internationaux et en ariary malgache (MGA) pour les paiements locaux lorsque ces options sont proposées. Le prix applicable est celui confirmé au récapitulatif. Stripe ou PAPI traite le paiement choisi."},
+{title:"Commande et livraison",body:"Une commande est payée uniquement après confirmation technique du prestataire. Le client peut ensuite accéder aux téléchargements depuis son compte. Les liens hébergés par des services tiers restent soumis à leur disponibilité et à leurs conditions."},
+{title:"Compte, réclamations et responsabilité",body:"Le client protège ses identifiants. En cas de paiement débité sans accès, de fichier inaccessible ou de différence substantielle avec la fiche produit, contactez l’assistance avec le numéro de commande. Les droits impératifs du consommateur restent réservés."},
+{title:"Droit applicable et litiges",body:"Le droit applicable, la juridiction compétente et les mécanismes de règlement amiable doivent être précisés après validation de l’identité et du lieu d’établissement du vendeur. Aucune disposition ne limite les droits auxquels le consommateur ne peut légalement renoncer."}
+]}/>;}

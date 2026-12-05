@@ -22,6 +22,7 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [acceptDigitalDelivery, setAcceptDigitalDelivery] = useState(false);
 
   useEffect(() => {
     setSlug(new URLSearchParams(window.location.search).get("product") || "");
@@ -69,7 +70,7 @@ export default function CheckoutPage() {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug }),
+        body: JSON.stringify({ slug, acceptedDigitalDelivery: acceptDigitalDelivery }),
       });
       const result = await response.json();
       if (!response.ok || !result.url) throw new Error(result.error || "Unable to start payment.");
@@ -102,7 +103,8 @@ export default function CheckoutPage() {
           ? "Paiement sécurisé via PAPI : MVola, Airtel Money, Orange Money et carte BRED/Visa si ces moyens sont activés sur votre boutique PAPI."
           : "Paiement sécurisé par carte via Stripe. Le montant est calculé côté serveur à partir du prix EUR enregistré."}
       </div>
-      <button className="btn btn-primary" style={{ width: "100%", marginTop: 20 }} disabled={busy || amount <= 0} onClick={startPayment}>
+      <label style={{display:"flex",alignItems:"flex-start",gap:10,marginTop:18,lineHeight:1.6,fontSize:13}}><input type="checkbox" checked={acceptDigitalDelivery} onChange={event=>setAcceptDigitalDelivery(event.target.checked)} style={{marginTop:4}}/><span>J’accepte la livraison immédiate du contenu numérique et je renonce au droit de rétractation.</span></label>
+      <button className="btn btn-primary" style={{ width: "100%", marginTop: 20 }} disabled={busy || amount <= 0 || !acceptDigitalDelivery} onClick={startPayment}>
         {busy ? "Redirecting to secure payment…" : currency === "MGA" ? "Continue with PAPI" : "Continue with Stripe"}
       </button>
       {message && <p className="notice" role="status" style={{ marginTop: 14 }}>{message}</p>}

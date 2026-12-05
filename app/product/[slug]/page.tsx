@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ShieldCheck, Star, Check, Play, Sparkles } from "lucide-react";
-import { getPublishedProductBySlug, getPublishedProducts } from "@/lib/catalog-db";
+import { getPublishedProductBySlug, getPublishedProductsBySoftware } from "@/lib/catalog-db";
 import AddToLibrary from "@/components/product-actions";
 import ProductPrice from "@/components/product-price";
 import ProductCard from "@/components/product-card";
@@ -12,8 +12,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const product = await getPublishedProductBySlug(slug);
   if (!product) notFound();
-  const allProducts = await getPublishedProducts();
-  const related = allProducts.filter(item => item.slug !== product.slug && (item.category === product.category || item.software === product.software)).slice(0,4);
+  const relatedResult = await getPublishedProductsBySoftware(product.software, 1, 5);
+  const related = relatedResult.products.filter(item => item.slug !== product.slug).slice(0,4);
   return <>
     <section className="product-experience">
       <div className="product-experience-media" aria-hidden="true">

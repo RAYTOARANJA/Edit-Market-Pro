@@ -59,6 +59,15 @@ export default function AdminPage() {
 
   useEffect(()=>{load().catch(()=>{setNotice("Impossible de charger les données administrateur.");setReady(true);});},[]);
 
+  const markOrderRefunded=async(orderId:string)=>{
+    if(!window.confirm("Marquer cette commande comme remboursée et retirer l'accès aux téléchargements ? Cette action ne déclenche pas le remboursement d'argent chez Stripe ou PAPI."))return;
+    const response=await fetch("/api/admin/orders/"+orderId+"/refund",{method:"POST"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok){setNotice(result.error||"Impossible de mettre la commande à jour.");return;}
+    setNotice("Commande marquée comme remboursée. L'accès numérique est révoqué.");
+    await load();
+  };
+
   const saveCategory=async(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     const name=categoryName.trim();
@@ -181,7 +190,7 @@ export default function AdminPage() {
       <div className="section-head" style={{marginTop:42}}><div><h2 style={{fontSize:22}}>Orders and receipts</h2><p>Historique des commandes et reçus PDF.</p></div></div>
       {orders.length ? orders.map(order=><div className="stat-card" key={order.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginTop:10}}>
         <div><strong style={{fontSize:14}}>{order.order_number}</strong><small style={{display:"block"}}>{order.customer_email||"Client"} · {order.total} {order.currency} · {order.status}</small><small>{(order.payments||[]).map((p:any)=>p.provider+" / "+p.status).join(" · ")}</small></div>
-        <a className="btn btn-secondary" href={"/api/admin/orders/"+order.id+"/receipt"}>Download PDF</a>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{order.status==="paid"&&<><a className="btn btn-secondary" href={"/api/admin/orders/"+order.id+"/receipt"}>Download PDF</a><button className="btn btn-secondary" onClick={()=>markOrderRefunded(order.id)}>Marquer remboursée</button></>}</div>
       </div>) : <p className="muted">Aucune commande pour le moment.</p>}
 
       <div id="products" className="section-head"><div><h2 style={{fontSize:22}}>Product management</h2><p>Créer et modifier les produits publiés dans la marketplace.</p></div><button className="btn btn-secondary" onClick={()=>{setForm(emptyProduct);setEditingId(null);}}><Plus size={14}/> New product</button></div>

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil, RefreshCw, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { ADMIN_EMAIL } from "@/lib/admin-config";
 
 type Category = { id:string; name:string; slug:string; is_active:boolean };
 type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; is_featured:boolean };
@@ -44,7 +43,7 @@ export default function AdminPage() {
     const {data:auth}=await supabase.auth.getUser();
     if(!auth.user){setReady(true);return;}
     const {data:profile}=await supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
-    if(profile?.role!=="admin" || auth.user.email?.trim().toLowerCase()!==ADMIN_EMAIL || !auth.user.email_confirmed_at){setReady(true);return;}
+    if(profile?.role!=="admin" || !auth.user.email_confirmed_at){setReady(true);return;}
     setAuthorized(true);
     const [p,c,pl,s]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),

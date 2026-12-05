@@ -10,6 +10,7 @@ export default function ContentPage({ eyebrow, title, description, sections, act
   action?: { label: string; href: string };
 }) {
   return <div className="section" style={{ maxWidth: 920, margin: "0 auto", padding: "70px 5.5% 100px" }}>
+    <div role="note" className="notice" style={{marginBottom:24}}>Document informatif — à faire relire par un juriste avant la mise en vente.</div>
     <div className="page-intro" style={{ padding: "0 0 28px" }}>
       <span className="eyebrow">{eyebrow}</span>
       <h1>{title}</h1>

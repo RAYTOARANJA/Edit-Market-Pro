@@ -10,13 +10,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Stripe or server-side Supabase credentials are not configured." }, { status: 503 });
   }
 
-  let body: { slug?: string };
+  let body: { slug?: string; acceptedDigitalDelivery?: boolean };
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
   if (!body.slug || typeof body.slug !== "string") {
     return NextResponse.json({ error: "A product slug is required." }, { status: 400 });
   }
+
+  if (body.acceptedDigitalDelivery !== true) return NextResponse.json({ error: "You must accept immediate digital delivery before paying." }, { status: 400 });
 
   const userClient = await createUserClient();
   const { data: auth, error: authError } = await userClient.auth.getUser();
@@ -35,6 +37,11 @@ export async function POST(request: Request) {
   if (orderError || !orderId) {
     return NextResponse.json({ error: orderError?.message || "Unable to create order." }, { status: 400 });
   }
+
+  const admin = createAdminClient();
+  const acceptedAt = new Date().toISOString();
+  const { error: consentError } = await admin.from("orders").update({ digital_delivery_accepted: true, digital_delivery_accepted_at: acceptedAt, digital_delivery_acceptance_text: "J’accepte la livraison immédiate du contenu numérique et je renonce au droit de rétractation." }).eq("id", orderId).eq("user_id", auth.user.id);
+  if (consentError) return NextResponse.json({ error: "Unable to save digital delivery consent." }, { status: 500 });
 
   const [{ data: order }, { data: item }] = await Promise.all([
     userClient.from("orders").select("id,order_number,total,customer_email").eq("id", orderId).single(),
@@ -84,7 +91,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    const admin = createAdminClient();
     const { error } = await admin.from("payments").update({
       provider_reference: session.id,
       provider_payload: { checkout_session_id: session.id },

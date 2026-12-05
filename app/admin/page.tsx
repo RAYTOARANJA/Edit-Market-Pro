@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LayoutDashboard, Package, Palette, Settings, Save, Plus, Trash2, Pencil, RefreshCw, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { ADMIN_EMAIL } from "@/lib/admin-config";
 
 type Category = { id:string; name:string; slug:string; is_active:boolean };
 type ProductRow = { id:string; title:string; slug:string; category_id:string|null; software:string; description:string|null; price_eur:number; price_mga:number; thumbnail_url:string|null; preview_video_url:string|null; status:string; formats:string[]|null; compatibility:string[]|null; is_featured:boolean };
@@ -193,7 +192,7 @@ export default function AdminPage() {
   };
 
   if(!ready)return <div className="dashboard-wrap"><p className="notice">Chargement de l'administration…</p></div>;
-  if(!authorized)return <div className="dashboard-wrap"><div className="notice">Accès administrateur non confirmé. Connecte-toi avec le compte administrateur vérifié <strong>{ADMIN_EMAIL}</strong>.</div></div>;
+  if(!authorized)return <div className="dashboard-wrap"><div className="notice">Accès administrateur non confirmé. Connecte-toi avec le compte administrateur autorisé.</div></div>;
 
   return <div className="dashboard-wrap"><div className="dashboard-grid">
     <aside className="dashboard-nav"><Link className="active" href="/admin"><LayoutDashboard size={15}/> Overview</Link><Link href="/admin/email"><Mail size={15}/> Email Marketing</Link><a href="#products"><Package size={15}/> Products</a><a href="#appearance"><Palette size={15}/> Appearance</a><a href="#plans"><Settings size={15}/> Plans</a></aside>

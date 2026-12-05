@@ -35,7 +35,7 @@ export default function EmailMarketingPage() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setReady(true); return; }
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", auth.user.id).maybeSingle();
-    if (profile?.role !== "admin" || auth.user.email?.toLowerCase() !== "editmarketpronew@gmail.com") { setReady(true); return; }
+    if (profile?.role !== "admin" || auth.user.email?.trim().toLowerCase() !== "editmarketpronew@gmail.com") { setReady(true); return; }
     setAuthorized(true);
     const [people, history] = await Promise.all([
       supabase.from("profiles").select("id,email,full_name,marketing_email_opt_in,subscriptions(status,plans(code))").eq("marketing_email_opt_in", true).order("created_at", { ascending: false }),

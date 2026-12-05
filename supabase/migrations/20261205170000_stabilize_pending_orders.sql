@@ -25,9 +25,13 @@ begin
 
   perform pg_advisory_xact_lock(hashtext(v_user_id::text), hashtext(p_product_slug || ':' || p_provider));
 
-  delete from public.orders
-  where status = 'pending'
-    and created_at < now() - interval '7 days';
+  delete from public.orders o
+  where o.status = 'pending'
+    and o.created_at < now() - interval '7 days'
+    and not exists (
+      select 1 from public.payments pay
+      where pay.order_id = o.id and pay.status = 'succeeded'
+    );
 
   select * into v_product from public.products
   where slug=p_product_slug and status='published' limit 1;
@@ -80,9 +84,13 @@ as $function$
 declare
   v_deleted bigint;
 begin
-  delete from public.orders
-  where status = 'pending'
-    and created_at < now() - interval '7 days';
+  delete from public.orders o
+  where o.status = 'pending'
+    and o.created_at < now() - interval '7 days'
+    and not exists (
+      select 1 from public.payments pay
+      where pay.order_id = o.id and pay.status = 'succeeded'
+    );
   get diagnostics v_deleted = row_count;
   return v_deleted;
 end;

@@ -30,7 +30,12 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) {
+      setProduct(null);
+      setMessage("Aucun produit sélectionné. Retourne à la marketplace pour choisir un produit.");
+      setLoading(false);
+      return;
+    }
     const load = async () => {
       const supabase = createClient();
       const { data, error } = await supabase

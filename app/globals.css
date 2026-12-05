@@ -65,7 +65,7 @@
 .explore-software-heading h2{font:700 clamp(19px,2.2vw,26px) Manrope;letter-spacing:-.8px;margin:8px 0 0}
 .explore-arrows{display:flex;gap:8px}.explore-arrows button{width:38px;height:38px;border:1px solid #ffffff55;border-radius:50%;background:#10101599;color:white;display:grid;place-items:center;transition:.25s}.explore-arrows button:hover{background:#ffffff22;border-color:#fff}
 .explore-software-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 1px 12px;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
-.explore-software-card{flex:0 0 clamp(190px,22vw,265px);height:156px;border:1px solid #ffffff36;border-radius:13px;background-position:center;background-size:cover;display:flex;flex-direction:column;justify-content:end;padding:17px;scroll-snap-align:center;box-shadow:0 14px 38px #0007;transition:transform .35s,border-color .35s}
+.explore-software-card{flex:0 0 clamp(190px,22vw,265px);height:156px;border:1px solid #ffffff36;border-radius:13px;background-position:center;background-size:cover;display:flex;flex-direction:column;justify-content:flex-end;padding:17px;scroll-snap-align:center;box-shadow:0 14px 38px #0007;transition:transform .35s,border-color .35s}
 .explore-software-card:hover{transform:translateY(-5px);border-color:#f1a18f}
 .explore-software-card span{font-size:8px;letter-spacing:1.8px;color:#e7c6bf;font-weight:800}
 .explore-software-card strong{font:700 18px Manrope;margin:5px 0}

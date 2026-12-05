@@ -45,7 +45,7 @@ export default function AdminPage() {
     const {data:profile}=await supabase.from("profiles").select("role").eq("id",auth.user.id).maybeSingle();
     if(profile?.role!=="admin" || !auth.user.email_confirmed_at){setReady(true);return;}
     setAuthorized(true);
-    const [p,c,pl,s,o]=await Promise.all([
+    const [p,c,pl,s]=await Promise.all([
       supabase.from("products").select("id,title,slug,category_id,software,description,price_eur,price_mga,thumbnail_url,preview_video_url,status,formats,compatibility,is_featured").order("created_at",{ascending:false}),
       supabase.from("categories").select("id,name,slug,is_active").order("sort_order"),
       supabase.from("plans").select("id,code,name,price_eur,price_mga,billing_interval,is_active").order("sort_order"),

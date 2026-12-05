@@ -80,13 +80,13 @@ export default function LoginPage() {
     }
   }
 
-  async function oauth(provider: "google" | "apple" | "azure") {
+  async function oauth() {
     setBusy(true);
     setMessage("");
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: "google",
         options: { redirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(safeNext) }
       });
       if (error) throw error;
@@ -130,9 +130,7 @@ export default function LoginPage() {
     <p>{description}</p>
     {mode !== "reset" && <>
       <div className="auth-social-actions">
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("google")}>Continue with Google</button>
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("apple")}>Continue with Apple</button>
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth("azure")}>Continue with Microsoft</button>
+        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => oauth()}>Continue with Google</button>
       </div>
       <div className="auth-divider"><span>OR WITH EMAIL</span></div>
     </>}

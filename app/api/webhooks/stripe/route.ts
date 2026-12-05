@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Stripe amount, currency or order metadata mismatch." }, { status: 400 });
     }
 
-    if (payment.status === "succeeded" && paid) return NextResponse.json({ received: true, duplicate: true });
+    if (payment.status === "succeeded") return NextResponse.json({ received: true, duplicate: true });
 
     const now = new Date().toISOString();
     const { error: paymentUpdateError } = await admin.from("payments").update({

@@ -32,8 +32,9 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const brevoKey = Deno.env.get("BREVO_API_KEY");
     const senderEmail = Deno.env.get("BREVO_SENDER_EMAIL") ?? "editmarketpronew@gmail.com";
+    const adminEmail = Deno.env.get("ADMIN_EMAIL")?.trim().toLowerCase();
     const senderName = Deno.env.get("BREVO_SENDER_NAME") ?? "Edit Market Pro";
-    if (!supabaseUrl || !anonKey || !serviceKey || !brevoKey) {
+    if (!supabaseUrl || !anonKey || !serviceKey || !brevoKey || !adminEmail) {
       return json({ error: "Configuration manquante : secrets Supabase ou BREVO_API_KEY." }, 500);
     }
 
@@ -49,7 +50,7 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: profile } = await admin.from("profiles").select("role").eq("id", authData.user.id).maybeSingle();
-    if (profile?.role !== "admin" || authData.user.email?.toLowerCase() !== "editmarketpronew@gmail.com") {
+    if (profile?.role !== "admin" || authData.user.email?.trim().toLowerCase() !== adminEmail) {
       return json({ error: "Accès administrateur refusé." }, 403);
     }
 
